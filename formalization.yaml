@@ -19,7 +19,7 @@ project:
     - "Claude Opus 5.5 (Anthropic)"
   responsible_maintainers:
     - "Artem Miroshnichenko"
-  license: "Apache-2.0"
+  license: "MIT"
 
 sources:
   - title: "Freeze-Tag in L1 Has Wake-Up Time Five with Linear Complexity"
