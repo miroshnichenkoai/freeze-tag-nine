@@ -123,7 +123,7 @@ against arXiv, Crossref, DataCite, zbMATH or HAL. Details are in `formalization.
 
 The problem and the freeze-tag literature:
 - N. Bonichon, A. Casteigts, C. Gavoille, N. Hanusse, *Freeze-Tag in L1 Has Wake-Up Time Five with Linear Complexity*, DISC 2024. [arXiv:2402.03258](https://arxiv.org/abs/2402.03258), [doi](https://doi.org/10.4230/LIPIcs.DISC.2024.9)
-- N. Bonichon, C. Gavoille, N. Hanusse, S. Odak, *Euclidean freeze-tag problem on plane*, CCCG 2024. [HAL](https://hal.science/hal-04803161)
+- N. Bonichon, C. Gavoille, N. Hanusse, S. Odak, *Euclidean freeze-tag problem on plane*, CCCG 2024. [HAL](https://hal.science/hal-04803161); full proofs in S. Odak, PhD thesis, University of Ottawa, 2025, Chapter 3. [uO Research](https://ruor.uottawa.ca/items/0cb74e09-dd3f-465e-909d-574b489c5e31)
 - N. Bonichon, C. Gavoille, N. Hanusse, G. Le Bouder, T. Marcé, N. Morawietz, *Freeze-tag with return*, 2026. [arXiv:2606.21985](https://arxiv.org/abs/2606.21985)
 - S. Alipour, A. Ahadi, K. Baghestani, S. Sahraei, M. Mirzaei, *Geometric freeze-tag problem*, Autonomous Agents and Multi-Agent Systems, 2026. [arXiv:2412.19706](https://arxiv.org/abs/2412.19706), [doi](https://doi.org/10.1007/s10458-026-09738-8)
 - S. Alipour, A. Ahadi, K. Baghestani, *Improved wake-up time for Euclidean freeze-tag problem*, 2025. [arXiv:2507.16269](https://arxiv.org/abs/2507.16269)
@@ -140,7 +140,7 @@ Lean:
 - L. de Moura, S. Ullrich, *The Lean 4 theorem prover and programming language*, CADE 2021. [doi](https://doi.org/10.1007/978-3-030-79876-5_37)
 - The mathlib Community, *The Lean mathematical library*, CPP 2020. [doi](https://doi.org/10.1145/3372885.3373824)
 
-The paper cites 33 works; its bibliography has the full list.
+The paper cites 34 works; its bibliography has the full list.
 
 ## Repository layout
 
