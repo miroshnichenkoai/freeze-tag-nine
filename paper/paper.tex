@@ -1,0 +1,1098 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[no-math]{fontspec}
+\setmonofont[Scale=0.82]{DejaVuSansMono.ttf}
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% Lean identifiers, typeset in monospace and breakable at underscores and dots.
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_}
+\makeatother
+\Urlmuskip=0mu
+\setlength{\emergencystretch}{3em}
+
+% ===========================================================================
+% Verification numbers and their sources (evidence/ is in the paper repository):
+%   770 files, 33 MB, 2046 decide +kernel, 60 PropG files: counted in lean/FreezeTag/
+%     on 2026-11-30; 765 = output of lean/tools/closure.py for FreezeTag.MainFull.
+%   Keyword scan of the 770 files: evidence/forbidden_scan.txt.
+%   Build, axioms and leanchecker of the six new modules:
+%     evidence/gates_mainfull_2026-11-30.txt.
+%   leanchecker on 759 modules, 3395 s: evidence/leanchecker_main_2026-11-30.log.
+%   lake comparator, accepted, 11640.52 s: evidence/comparator_report_2026-11-30.json,
+%     evidence/comparator_run_2026-11-30.txt.
+%   4 processes, 8 GB cap: lean/tools/run_checker.sh. Build machine and caps,
+%     script lengths: work/verification_log.md, Sections 8 and 9.
+% ===========================================================================
+\newcommand{\nLeanFiles}{770}      % .lean files in lean/FreezeTag/
+\newcommand{\nClosure}{765}        % modules in the import closure checked by the gates
+\newcommand{\nOutside}{5}          % files outside that closure (dump programs)
+\newcommand{\leanSizeMB}{33}       % size of the Lean sources in MB
+\newcommand{\nDecideKernel}{2046}  % occurrences of decide +kernel
+\newcommand{\nPropGFiles}{60}      % PropG*.lean files
+\newcommand{\nOldModules}{759}     % closure of FreezeTag.Main, replayed in one run
+\newcommand{\checkerSeconds}{3395} % wall time of that leanchecker run, seconds
+\newcommand{\checkerMinutes}{57}   % the same, minutes
+\newcommand{\checkerProcs}{4}      % leanchecker processes in parallel
+\newcommand{\checkerCapGB}{8}      % memory cap per leanchecker process, GB
+\newcommand{\buildMachineGB}{30}   % memory of the build machine, GB
+\newcommand{\buildCapGB}{12 to 14} % memory caps of heavy build steps, GB
+\newcommand{\nArcPyLines}{280}     % lines of checks/arc_exact.py
+\newcommand{\nChordPyLines}{461}   % lines of checks/chord_exact.py
+\urldef{\gateTheorem}\lean{FreezeTag.boundary_form_le_nine} % theorem checked by the gates
+\urldef{\gateRoot}\lean{FreezeTag.MainFull} % root module of the checked import closure
+\newcommand{\leanToolchain}{\texttt{v4.37.0-rc1}}
+\newcommand{\mathlibCommit}{\texttt{31ce06eaadf4a200c0e1407c5f10953cf606b8f8}}
+\newcommand{\leanRepo}{\url{https://github.com/miroshnichenkoai/freeze-tag}}
+\newcommand{\paperRepo}{\url{https://github.com/miroshnichenkoai/freeze-tag-nine}}
+
+% ===========================================================================
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\OPT}{\operatorname{OPT}}
+\newcommand{\Per}{\operatorname{Per}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\bd}{\partial K}
+\newcommand{\eps}{\varepsilon}
+
+\tikzset{
+  apos/.style={line width=2.2pt, blue!35},
+  cpos/.style={line width=2.2pt, red!60},
+  cneg/.style={line width=2.2pt, orange!80},
+  uns/.style={very thick, red!70!black},
+  geo/.style={draw, rounded corners=2pt, fill=blue!7, align=center, font=\scriptsize, text width=#1, inner sep=2.5pt},
+  comp/.style={draw, thick, fill=orange!22, align=center, font=\scriptsize, text width=#1, inner sep=2.5pt},
+  trusted/.style={draw, double, fill=gray!15, align=center, font=\scriptsize, text width=#1, inner sep=2.5pt},
+  untr/.style={draw, dashed, align=center, font=\scriptsize, text width=#1, inner sep=2.5pt},
+  writ/.style={draw, dotted, thick, align=center, font=\scriptsize, text width=#1, inner sep=2.5pt},
+  dep/.style={-{Stealth[length=4pt]}, semithick},
+  lab/.style={font=\tiny, fill=white, inner sep=1pt},
+}
+
+\title[Nine robots on the unit circle of a normed plane]{Waking nine robots on the unit circle of a normed plane: the boundary form of the freeze-tag conjecture for at most nine points, checked in Lean}
+\author{Artem Miroshnichenko}
+\date{30 November 2026}
+\subjclass[2020]{52A10, 52A40, 46B20, 68V15}
+\keywords{freeze-tag problem, wake-up ratio, Minkowski plane, Lean 4, certified computation}
+
+\begin{document}
+
+\maketitle
+
+\noindent\textit{Proof search, formalization and text: Claude Opus 5.5 (Anthropic). Review: Claude Fable 5.2. Statement audit: GPT-6.2 Astra (OpenAI).}
+
+\begin{abstract}
+In the freeze-tag problem one awake robot at the centre of the unit disk of a norm $\eta$ wakes sleeping robots, and every woken robot helps. Bonichon, Casteigts, Gavoille and Hanusse proved that four sleeping robots can force the makespan $1+\Lambda(\eta)$, where $\Lambda(\eta)$ is half the perimeter of the largest parallelogram inscribed in the unit disk, and conjectured that no number of robots forces more. We prove the boundary form of their conjecture for at most nine robots: in every two-dimensional real normed space, every set of at most nine points of the unit circle can be woken by time $1+\Lambda$, by a wake-up tree that visits each point once. For three to eight points conditions on the arc gaps suffice: a finite disjunction of linear systems in the gaps has no solution. For nine points these arc conditions fail on rational arc data, checked exactly, which a floating-point evaluation places on the unit circle of the regular octagon; an exhaustive search over a linear relaxation with chord lengths as unknowns closes every case. Two inequalities between $\Lambda$ and the half-perimeter $L$ of the unit circle, $2\Lambda-L-2>0.09$ and upper bounds on $L-\Lambda$ by bins of $\Lambda$, come from comparing an inscribed and a circumscribed octagon.
+The whole proof, including Gołąb's bounds on the perimeter, the bound $\sqrt2$ on the James constant and the monotonicity of the perimeter in polygon form, which we prove by a discrete Crofton argument, is checked by the Lean~4 kernel with Mathlib and again by the independent kernel nanoda.
+Every finite computation is a certificate checked by kernel evaluation, without native code. We state what is trusted and what is not claimed.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Freeze-tag and the wake-up ratio}
+In the freeze-tag problem of Arkin, Bender, Fekete, Mitchell and Skutella \cite{Arkin2002FreezeTag,Arkin2006FreezeTag} one awake robot must wake a swarm of sleeping robots. A robot wakes a sleeping one by reaching it, and from then on both move and help. All robots move at unit speed, and the goal is to minimize the makespan, the time at which the last robot is woken. We work in the geometric version in a normed plane $(\R^2,\eta)$ with unit disk $K=\{x:\eta(x)\le1\}$: the awake robot (the source) starts at the origin and the sleeping robots sit at the points of a finite set $P\subset K$. A schedule is a wake-up tree, and $\OPT(P)$ is the least makespan over schedules (Section~\ref{sec:setting}).
+
+Bonichon, Casteigts, Gavoille and Hanusse \cite{Bonichon2024FreezeTagL1} (BCGH below) define the wake-up ratio $\gamma_n(\eta)$ as the worst optimal makespan over sets of $n$ sleeping robots in $K$, put $\gamma(\eta)=\sup_n\gamma_n(\eta)$, and use the constant
+\[
+\Lambda(\eta)=\sup\{\eta(u+v)+\eta(u-v):\ \eta(u)\le1,\ \eta(v)\le1\},
+\]
+half the perimeter of the largest parallelogram inscribed in $K$. They note $\Lambda\in[2,4]$, $\Lambda(\ell_1)=\Lambda(\ell_\infty)=4$ and $\Lambda(\ell_2)=2\sqrt2$, record $\gamma_0=0$, $\gamma_1=1$ and $\gamma_2=\gamma_3=3$ in every norm, and prove $\gamma_4(\eta)=1+\Lambda(\eta)$ for every norm (their Theorem~3), so $\gamma(\eta)\ge1+\Lambda(\eta)$. In Section~1 of the arXiv version, after their Corollary~5, they propose:
+
+\begin{quote}
+\textbf{Conjecture 6} (BCGH). ``For any norm $\eta$, $\gamma(\eta) = 1 + \Lambda(\eta)$.''
+\end{quote}
+
+In words, no number of robots is harder to wake than four. BCGH prove the conjecture for $\ell_1$ and $\ell_\infty$ (their Theorem~1, wake-up ratio $5$ in $\ell_1$, and Corollary~5), and for $\ell_2$ whenever $n\ge528$ (their Proposition~15). For $\ell_2$ the upper bounds on $\gamma$ went from about $10.06$ \cite{Yazdi2015Approximation} to $5\sqrt2\approx7.07$ \cite{Bonichon2024FreezeTagL1}, $5.4162$ \cite{Alipour2026GeometricFreezeTag}, $4.62$ \cite{Bonichon2024EuclideanFreezeTag} and $4.31$ \cite{Alipour2025ImprovedEuclidean}, against the lower bound $1+2\sqrt2\approx3.83$. The most recent paper of the same group still treats the conjecture as open \cite{Bonichon2026FreezeTagReturn}. We are not aware of a proof of any case with a fixed number $n\ge5$ of robots for a general norm.
+
+\subsection{The boundary form}
+For a fixed norm, the supremum of $\OPT$ over $n$-point sets in convex position in $K$ equals the supremum over $n$-point subsets of the unit circle $\bd$: a projection that does not shrink any distance moves a set in convex position to the boundary without lowering $\OPT$. This extends to every norm a Euclidean projection used in \cite{Bonichon2026FreezeTagReturn}, which credits it to \cite{Bonichon2024EuclideanFreezeTag}; we use it only for Corollary~\ref{cor:convex}. The argument is written in \texttt{written/proofs/projection.md} of \paperRepo{}, checked numerically and reviewed in three passes, and not formalized; Section~\ref{sec:assembly} sketches it. So for each norm the upper half of Conjecture~6 restricted to convex configurations is equivalent to the
+
+\medskip\noindent\textbf{Boundary form.} For every finite $P\subset\bd$, $\OPT(P)\le1+\Lambda(\eta)$.
+
+\medskip\noindent Points on a flat piece of $\bd$ are allowed. For $\ell_2$, Alipour et al.\ conjecture that the worst case lies on the boundary of the disk (Conjecture~3.3 of the arXiv version of \cite{Alipour2026GeometricFreezeTag}).
+
+\subsection{Main result}
+
+\begin{theorem}\label{thm:main}
+Let $V$ be a real normed space of dimension $2$ and let $P$ be a set of at most nine points of its unit circle. Then there is a wake-up tree rooted at the origin that visits each point of $P$ exactly once, visits no other point, and has makespan at most $1+\Lambda(V)$. In particular $\OPT(P)\le1+\Lambda(V)$.
+\end{theorem}
+
+Theorem~\ref{thm:main} is proved in Lean~4 \cite{deMoura2021Lean4} with Mathlib \cite{Mathlib2020Library} as \lean{FreezeTag.boundary_form_le_nine}, a theorem whose only hypotheses are the dimension of $V$, the points and their number (Appendix~\ref{app:lean}).
+The constant cannot be lowered: equality $\OPT(P)=1+\Lambda$ holds, for example, for the six vertices of the regular hexagon in the hexagonal norm, the four vertices of the $\ell_1$ unit disk, and four points of a square in $\ell_2$ (Section~\ref{sec:examples}).
+
+A finite $P\subset K$ is in \emph{(weakly) convex position} if every point of $P$ lies on the boundary of $\conv P$; collinear points are allowed. Every subset of $\bd$ is in convex position in this sense.
+
+\begin{corollary}\label{cor:convex}
+In every normed plane, every set of at most nine points in convex position in $K$ can be woken by time $1+\Lambda$.
+\end{corollary}
+
+The corollary has the status of the projection argument: written, checked numerically and reviewed in three passes, not formalized.
+
+\subsection{Method}
+The source reaches a point $p\in P$ at time $1$; seen from $p$, the other points on each side split into an arc of offsets at most $\Lambda$ and a window of arc length $\beta=L-\Lambda$ next to $-p$, where $2L$ is the perimeter of $\bd$. Lemma~W4 (Section~\ref{sec:schedules}) gives an explicit condition on each side under which a binary wake-up tree finishes by $1+\Lambda$, so it suffices that some point has both sides served. For $3\le n\le8$ two conditions that depend only on the arc gaps and $\beta$ suffice, given $\kappa_1=2\Lambda-L-2\ge0$: a finite disjunction of linear systems has no solution, shown by rational certificates (Section~\ref{sec:arcs}). At $n=9$ the arc conditions fail on exactly checked rational arc data, and a floating-point evaluation realizes such data on the unit circle of the regular octagon. So the chord lengths become unknowns of a linear relaxation with inequalities valid in every norm, refuted by an exhaustive search (Section~\ref{sec:nine}). The searches need $\kappa_1>0.09$ (Proposition~G) and bounds on $\beta$ by bins of $\Lambda$ (Lemma~B), obtained from an octagon circumscribed about $K$ and one inscribed in it (Section~\ref{sec:propG}). Underneath are three facts of Minkowski geometry, which we prove in the plane (Section~\ref{sec:facts}): $J\ge\sqrt2$, Gołąb's bounds $6\le2L\le8$, and the monotonicity of the perimeter in the form that the unit circle is not longer than any closed walk whose vertices have $K$ in their convex hull, by a discrete Crofton argument. In Lean every finite search is a certificate checked by \texttt{decide +kernel}, never \texttt{native\_decide}, and its meaning is proved in Lean; the programs that found the certificates are not trusted.
+
+\subsection{What is not claimed}
+This is not a proof of Conjecture~6. The result is an upper bound for points on the unit circle only and for at most nine of them; interior points are not covered, sets in convex position are covered only through the written projection argument, and sets not in convex position not at all. For ten or more points the boundary form is open for general norms; for $\ell_2$, Theorem~2 of \cite{Bonichon2024EuclideanFreezeTag} states the bound $1+2\sqrt2$ for sets in convex position and every $n$, with a sketched proof (Section~\ref{sec:related}). The Lean statement was checked by AI reviewers, not by a human referee, and the written arguments are unrefereed (Section~\ref{sec:limits}).
+
+\subsection{Related work}\label{sec:related}
+\emph{Freeze-tag.} The problem was introduced in \cite{Arkin2002FreezeTag,Arkin2006FreezeTag}, with NP-hardness on graphs and approximation algorithms; heuristics were studied in \cite{Sztainberg2002Heuristics,Sztainberg2004Heuristics}, improved approximations in \cite{Arkin2003ImprovedFreezeTag}, and a first constant-factor algorithm in the plane in \cite{Yazdi2015Approximation}. Freeze-tag is NP-hard in three dimensions under $\ell_1$ \cite{Pedrosa2023NPHard3D} and strongly NP-hard in the plane under every fixed rational $\ell_p$ \cite{Silva2025StronglyNPHard}. Online, distributed and polygonal versions and a related approximation scheme are studied in \cite{Hammar2006OnlineFreezeTag,Brunner2020OnlineFreezeTag,Gavoille2025DistributedFreezeTag,RajabiAlni2026Polygons,Moezkarimi2014PTAS}, and a variant with return in \cite{Bonichon2026FreezeTagReturn}, which proves the bound $2+2\sqrt2$ for it in convex position. For $\ell_2$, Bonichon, Gavoille, Hanusse and Odak \cite{Bonichon2024EuclideanFreezeTag} treat small $n$ and, in their Theorem~2, sets in convex position, which include the boundary form for every $n$; they use a Disk Strategy in Euclidean angles, and the conference version states these results with sketched proofs and defers the full proofs to a full version. This paper treats every norm at once, with arc lengths in place of angles; for general norms the boundary form with ten or more points remains open.
+
+\emph{Minkowski geometry.} The perimeter of the unit circle in its own norm lies in $[6,8]$ by a theorem attributed to Gołąb \cite{Golab1932Minkowski,Golab1966Indicatrix}; BCGH quote it from Schäffer's book \cite[Th.~4I-4K]{Schaffer1976Spheres}, see also \cite{Schaffer1967InnerDiameter}. The monotonicity of the perimeter under inclusion of convex sets is BCGH Fact~1, quoted from \cite[Th.~4C]{Schaffer1976Spheres}. The James constant comes from James's uniformly non-square spaces \cite{James1964UniformlyNonSquare}, and the bound $J\ge\sqrt2$ is attributed to Gao and Lau \cite{GaoLau1990Spheres}. Auerbach bases go back to \cite{Auerbach1934Groupes}. Auerbach bases, the perimeter of the unit circle and Gołąb's bounds are treated in the monograph \cite{Thompson1996Minkowski} and the survey \cite{Martini2001MinkowskiSurveyI}, and the perimeter also in \cite{Martini2004MinkowskiSurveyII}. None of these facts is in Mathlib, and we prove the planar cases we need.
+
+\emph{Formal and computer-assisted proofs.} The Kepler conjecture was formalized with its computations in HOL Light and Isabelle \cite{Hales2017Kepler}; the empty hexagon number was verified in Lean from a SAT certificate \cite{Subercaseaux2024EmptyHexagon}; a recent preprint proves an energy minimization result for eight points on the sphere by a computer-assisted proof verified in Lean \cite{Kryvonos2026EightPoints}. As there, external solvers here only propose certificates; in addition, the reduction of a statement about all norms to finitely many linear systems is itself proved in Lean, and all kernel computation is by \texttt{decide +kernel}.
+
+\subsection{Names}
+Lemma names follow the Lean sources, which differ from our earlier written notes in two places: the bound on $\beta$ by bins of $\Lambda$ is Lemma~B (the notes also use that name for an unrelated covering lemma, not used here), and the flat-midpoint inequality is Lemma~FM (Lean \lean{flat_midpoint}; some notes and a program docstring call it Lemma~F). In the Lean files of Proposition~G the search variable \texttt{L} denotes $A+B=\Lambda$; we write $\sigma$ for it, and $L$ always means the half-perimeter. All Lean declarations have full names that start with \texttt{FreezeTag}; we write a suffix of the full name that names only one declaration in the sources, so \lean{Lin.run} and \lean{PropG.run} keep their inner namespaces.
+
+\section{Setting and statement}\label{sec:setting}
+
+\subsection{Normed planes and arc length}
+Let $V$ be a real normed space of dimension $2$ with norm $\eta=\|\cdot\|$, unit disk $K$ and unit circle $\bd$. Fix a linear isomorphism $e:V\to\mathbb{C}$ and put
+\[
+c(\theta)=\frac{e^{-1}(e^{i\theta})}{\|e^{-1}(e^{i\theta})\|},\qquad\theta\in\R .
+\]
+Then $c$ is $2\pi$-periodic, injective on $[0,2\pi)$, Lipschitz, and onto $\bd$; we call increasing $\theta$ counterclockwise. The length of the arc $c([a,b])$, $a\le b$, is the total variation
+\[
+\ell(a,b)=\sup\Bigl\{\sum_{k<n}\|c(u_{k+1})-c(u_k)\|:\ a\le u_0\le u_1\le\dots\le u_n\le b\Bigr\},
+\]
+the $\eta$-length of the curve. We write $2L=\ell(0,2\pi)$ for the perimeter of $\bd$ in its own norm; it does not depend on $e$ (Lean \lean{perimeter_eq_of}). For $p\in\bd$ and $s\in\R$, $p\oplus s$ is the point at signed arc length $s$ from $p$. The constants are
+\[
+\Lambda=\sup_{\|u\|,\|v\|\le1}\bigl(\|u+v\|+\|u-v\|\bigr),\quad\beta=L-\Lambda,\quad \kappa_1=2\Lambda-L-2=\Lambda-\beta-2,
+\]
+and the James constant $J=\sup\{\min(\|x+y\|,\|x-y\|):\ \|x\|=\|y\|=1\}$. Our earlier notes and the Lean names (for example \texttt{g1Low}) call $\kappa_1$ \texttt{g1}, and the notes call \texttt{g0} the constant $\kappa_0=3\Lambda-2L-2$, which this paper does not use; here $g_0,g_1,\dots$ always denote arc gaps between points. By Sections~\ref{sec:circle} and \ref{sec:facts}, $2\sqrt2\le2J\le\Lambda\le L$, $\Lambda\le4$ and $3\le L\le4$, so $\beta\ge0$.
+
+\subsection{Wake-up trees}
+\begin{definition}\label{def:tree}
+A \emph{wake-up tree} is a finite binary tree whose nodes carry points of $V$: it is either empty or $\langle p;\,T_1,T_2\rangle$ with a point $p$ and wake-up trees $T_1,T_2$. Its point list is empty, or $p$ followed by the point lists of $T_1$ and $T_2$. For $x\in V$ the \emph{span} is
+\[
+\operatorname{span}_x(\emptyset)=0,\qquad\operatorname{span}_x\langle p;T_1,T_2\rangle=\|p-x\|+\max\bigl(\operatorname{span}_p T_1,\operatorname{span}_p T_2\bigr).
+\]
+A \emph{schedule} for a finite $P\subset V$ is a wake-up tree whose point list contains each point of $P$ exactly once and no other point; its makespan is $\operatorname{span}_0T$, and $\OPT(P)$ is the least makespan of a schedule for $P$.
+\end{definition}
+The tree $\langle p;T_1,T_2\rangle$ sends one robot from $x$ to $p$; the two robots then at $p$ carry out $T_1$ and $T_2$, and $\operatorname{span}_xT$ is the time at which the last robot is woken. So the source has one child and every other node at most two, as in \cite{Bonichon2024FreezeTagL1}. There are finitely many tree shapes with $|P|$ labelled nodes, so $\OPT(P)$ exists. The trees of the Lean statement are exactly these (\lean{WTree}, Appendix~\ref{app:lean}).
+
+\begin{remark}[Each point once]\label{rem:nodup}
+If a point may occur twice, the tree $\langle p;\langle p;T_1,T_2\rangle,T_3\rangle$ visits $p$ again at cost $\|p-p\|=0$ and has three robots at $p$. Repeating labels creates robots for free: reach one point of $P\subset\bd$ by time $1$, multiply robots there and send one robot to every other point, for a makespan at most $1+2\le1+\Lambda$. The condition that each point occurs once is therefore part of the statement, and the Lean theorem states it as \texttt{T.points.Nodup} (Section~\ref{sec:nodup}).
+\end{remark}
+
+\subsection{Examples}\label{sec:examples}
+For the regular octagon norm (unit disk a regular octagon), every side has $\eta$-length $2(\sqrt2-1)$, so $L=8(\sqrt2-1)\approx3.3137$, $\Lambda=2\sqrt2$, $\beta=6\sqrt2-8\approx0.4853$ and $\kappa_1=6-4\sqrt2\approx0.3431$. For $\ell_2$, $L=\pi$, $\Lambda=2\sqrt2$, $\beta=\pi-2\sqrt2\approx0.3132$ and $\kappa_1=4\sqrt2-\pi-2\approx0.5153$. For affinely regular hexagons $L=\Lambda=3$, and for parallelograms ($\ell_1$, $\ell_\infty$) $L=\Lambda=4$, so $\beta=0$ in both. Random searches over polygonal norms suggest that the regular octagon maximizes $\beta$ and minimizes $\kappa_1$; this is an observation, not proved, and not used.
+
+Exact ties $\OPT(P)=1+\Lambda$ on the unit circle are recorded for the six vertices of the hexagonal unit disk ($\OPT=4$, $\Lambda=3$), the four vertices of the $\ell_1$ unit disk ($\OPT=5$, $\Lambda=4$), and four points of a square in $\ell_2$; the first two are recomputed in exact arithmetic in Section~\ref{sec:verify}.
+
+\section{Geometry of the unit circle}\label{sec:circle}
+
+Throughout, $V$, $e$ and $c$ are fixed. All statements of this section are proved in Lean in \texttt{Circle.lean}: Fact~H is \lean{arcLen_half}, Fact~M is \lean{dist_le_arcLen} and \lean{sum_dist_le_arcLen}, Fact~Mon is \lean{norm_sub_mono}, Lemma~FM is \lean{flat_midpoint}, the crossing diagonals are \lean{exists_diag_point} with \lean{planeOrient_nonneg}, (R4) is \lean{quadrilateral}, and Lemma~\ref{lem:Lam} is \lean{two_le_bigLambda}, \lean{bigLambda_le_four} and \lean{bigLambda_le_half_perimeter}, while $\Lambda\ge2J$ is not a separate theorem but a step inside \lean{two_sqrt_two_le_bigLambda}, which derives $\Lambda\ge2\sqrt2$ from $J\ge\sqrt2$.
+
+\begin{lemma}[Fact H, halves]\label{lem:H}
+For $p\in\bd$, $p\oplus L=p\oplus(-L)=-p$, and each of the two arcs between $p$ and $-p$ has length $L$.
+\end{lemma}
+\begin{proof}
+The point reflection $x\mapsto-x$ is an isometry of $\eta$ and a rotation by $\pi$ of the parametrization, so it preserves orientation and maps the counterclockwise arc from $p$ to $-p$ onto the counterclockwise arc from $-p$ to $p$. The two arcs have equal length and together length $2L$.
+\end{proof}
+
+\begin{lemma}[Fact M, monotone walks]\label{lem:M}
+If $x_0,\dots,x_m$ lie in this order on an arc of length $\ell$ (counterclockwise or clockwise), then $\sum_{i<m}\|x_{i+1}-x_i\|\le\ell$.
+\end{lemma}
+\begin{proof}
+This is the definition of $\ell$ as a supremum over inscribed polygonal lines.
+\end{proof}
+
+\begin{lemma}[Fact Mon, monotonicity lemma]\label{lem:Mon}
+For $q\in\bd$, the distance $\|y-q\|$ does not decrease as $y$ moves counterclockwise along $\bd$ from $q$ to $-q$; likewise clockwise.
+\end{lemma}
+The proof below is the one formalized as \lean{norm_sub_mono}.
+\begin{proof}
+Let $y$ precede $z$ on the half from $q$ to $-q$, with $z\ne-q$. Then $y=aq+bz$ with $a,b\ge0$, and $m=y/(a+b)$ lies on the segment $[q,z]\subset K$, so $\|m\|\le1$ and $a+b\ge1$: the segment $[0,y]$ contains $m$. By the triangle inequality
+\[
+\|y-q\|+\|z\|\le\|y-m\|+\|m-q\|+\|z-m\|+\|m\|=\|y\|+\|z-q\|,
+\]
+because $m\in[0,y]$ and $m\in[q,z]$; with $\|y\|=\|z\|=1$ this gives $\|y-q\|\le\|z-q\|$. For $z=-q$, $\|y-q\|\le2=\|-q-q\|$.
+\end{proof}
+
+\begin{lemma}[Lemma FM, flat midpoint]\label{lem:FM}
+Let $u,v\in\bd$ and let $q$ lie on an arc of $\bd$ from $u$ to $v$ of length at most $L$. Then
+\[
+\|q-u\|+\|v-q\|-\|v-u\|\le2\bigl(2-\|u+v\|\bigr).
+\]
+\end{lemma}
+\begin{proof}
+If the arc has length $L$, then $v=-u$ by Lemma~\ref{lem:H}, the right side is $4$ and the left side is at most $2+2-2$. Otherwise $u\ne-v$, the arc lies in the cone spanned by $u$ and $v$, and the ray from $0$ through $q$ meets $[u,v]$ at $x=(1-\lambda)u+\lambda v$ with $\lambda\in[0,1]$, $x\ne0$, $\|x\|\le1$ and $q=x/\|x\|$. The function $\varphi(\lambda)=\|(1-\lambda)u+\lambda v\|$ is convex with $\varphi(0)=\varphi(1)=1$ and $\varphi(1/2)=\|u+v\|/2$. For $\lambda\le1/2$ write $1/2=\mu\lambda+(1-\mu)\cdot1$ with $\mu=1/(2(1-\lambda))\in[1/2,1]$; then $\varphi(1/2)\le\mu\varphi(\lambda)+1-\mu$, so $1-\varphi(\lambda)\le(1-\varphi(1/2))/\mu\le2-\|u+v\|$, and symmetrically for $\lambda\ge1/2$. Since $\|q-x\|=1-\|x\|$, we get $\|q-u\|\le1-\|x\|+\|x-u\|$ and $\|v-q\|\le1-\|x\|+\|v-x\|$, and $\|x-u\|+\|v-x\|=\|v-u\|$ because $x\in[u,v]$. Adding, the left side is at most $2(1-\|x\|)\le2(2-\|u+v\|)$.
+\end{proof}
+
+\begin{lemma}[crossing diagonals]\label{lem:diag}
+Let $a\le b\le c'\le d\le a+2\pi$. Then the segments $[c(a),c(c')]$ and $[c(b),c(d)]$ meet: there are $l,m\in[0,1]$ with $(1-l)c(a)+lc(c')=(1-m)c(b)+mc(d)$.
+\end{lemma}
+\begin{proof}
+Write $[XYZ]=\det(Y-X,Z-X)$ in the coordinates of $e$. \emph{Step 1: three points in counterclockwise order within one turn have $[XYZ]\ge0$.} Let $X=c(x)$, $Y=c(y)$, $Z=c(z)$ with $x\le y\le z\le x+2\pi$. Since $e(c(t))$ is a positive multiple of $e^{it}$, $\det(c(s),c(t))\ge0$ when $0\le t-s\le\pi$. If $z<x+\pi$, then $Y=\alpha X+\gamma Z$ with $\alpha,\gamma\ge0$, and $\alpha+\gamma\ge1$ because $Y/(\alpha+\gamma)\in[X,Z]\subset K$ has norm at most $1$; hence $[XYZ]=(\alpha+\gamma-1)\det(X,Z)\ge0$. If $y>x+\pi$ or $z>y+\pi$, the same argument applies to the cyclic shift $(Y,Z,X)$ or $(Z,X,Y)$ with angles shifted by $2\pi$, and $[XYZ]$ is invariant under cyclic shifts. In the remaining case every two consecutive angles of $x,y,z,x+2\pi$ differ by at most $\pi$, and $[XYZ]=\det(X,Y)+\det(Y,Z)+\det(Z,X)\ge0$.
+
+\emph{Step 2.} Let $A=c(a)$, $B=c(b)$, $C=c(c')$, $D=c(d)$. If $a=b$, take $l=m=0$ (then $A=B$); if $b=c'$, take $l=1$, $m=0$ (then $C=B$); if $c'=d$, take $l=m=1$ (then $C=D$). So let $a<b<c'<d$. Step~1 for the triples $(a,b,c')$, $(a,c',d)$, $(a,b,d)$ and $(b,c',d)$ gives $[ABC],[ACD],[ABD],[BCD]\ge0$, and any four points of the plane satisfy
+\[
+[BCD]\,A+[ABD]\,C=[ACD]\,B+[ABC]\,D,\qquad[ABD]+[BCD]=[ABC]+[ACD]=:\delta .
+\]
+If $\delta>0$, then $l=[ABD]/\delta$ and $m=[ABC]/\delta$ lie in $[0,1]$ and $(1-l)A+lC=(1-m)B+mD$. If $\delta=0$, all four brackets vanish, and we split on $c'-a$. Note that $\det(c(s),c(t))>0$ when $0<t-s<\pi$, since $e(c(t))$ is a positive multiple of $e^{it}$.
+\begin{itemize}
+\item $c'-a<\pi$. As in Step~1, $B=\alpha A+\gamma C$ with $\alpha,\gamma\ge0$ and $0=[ABC]=(\alpha+\gamma-1)\det(A,C)$, where $\det(A,C)>0$. So $\alpha+\gamma=1$, $B$ lies on $[A,C]$, and $l=\gamma$, $m=0$ work.
+\item $c'-a=\pi$. Then $C=-A$ and $[ABC]=2\det(A,B)>0$ because $0<b-a<\pi$, a contradiction.
+\item $c'-a>\pi$. Then $c'<d\le a+2\pi<c'+\pi$, so $D=\alpha C+\gamma A$ with $\alpha,\gamma\ge0$ (Step~1 with $A=c(a+2\pi)$), and $0=[CDA]=(\alpha+\gamma-1)\det(C,A)$, where $\det(C,A)>0$. So $\alpha+\gamma=1$, $D$ lies on $[A,C]$, and $l=\alpha$, $m=1$ work.
+\end{itemize}
+In Lean the case $\delta>0$ is \lean{exists_combo_of_orient}, and the case split is the proof of \lean{exists_diag_point}.
+\end{proof}
+
+\begin{corollary}[quadrilateral inequality (R4)]\label{cor:R4}
+For $a,b,c',d\in\bd$ in counterclockwise order within one turn,
+$\|c'-a\|+\|d-b\|\ge\|b-a\|+\|d-c'\|$ and $\|c'-a\|+\|d-b\|\ge\|c'-b\|+\|d-a\|$.
+\end{corollary}
+\begin{proof}
+Let $o$ be a common point of the diagonals (Lemma~\ref{lem:diag}). Then $\|b-a\|+\|d-c'\|\le\|o-a\|+\|b-o\|+\|o-c'\|+\|d-o\|=\|c'-a\|+\|d-b\|$, and likewise for the other pair of sides.
+\end{proof}
+
+\begin{lemma}\label{lem:Lam}
+$2\le\Lambda\le4$, $\Lambda\ge2J$ and $\Lambda\le L$.
+\end{lemma}
+\begin{proof}
+Taking $u=v$ of norm $1$ gives $\Lambda\ge2$, and the triangle inequality gives $\Lambda\le4$. For unit $x,y$, $\|x+y\|+\|x-y\|\ge2\min(\|x+y\|,\|x-y\|)$, so $\Lambda\ge2J$. For $\Lambda\le L$: the function $(u,v)\mapsto\|u+v\|+\|u-v\|$ is convex in each variable, so its supremum over $K\times K$ is a supremum over unit vectors. Replacing $v$ by $-v$ swaps the two terms, so we may take $v$ on the counterclockwise half from $u$. Then $u,v,-u,-v$ lie in this order around $\bd$, and the closed walk through them has length $2(\|v-u\|+\|u+v\|)\le2L$ by Lemma~\ref{lem:M}.
+\end{proof}
+The written notes derived $\Lambda\le L$ from BCGH Fact~1 applied to the inscribed parallelogram; the Lean proof \lean{bigLambda_le_half_perimeter} uses only Fact~M, as above.
+
+\section{The three facts of Minkowski geometry}\label{sec:facts}
+
+The proof uses three classical facts: $J\ge\sqrt2$, Gołąb's bounds $6\le2L\le8$, and the monotonicity of the perimeter. We prove the planar forms we need.
+The Lean proofs are in \texttt{GaoLau.lean}, \texttt{Golab.lean}, \texttt{Fact1Seq.lean} and \texttt{Fact1Proof.lean}, and follow the arguments below step by step.
+
+\subsection{The James constant}
+
+\begin{theorem}[planar case of Gao and Lau]\label{thm:GL}
+$J\ge\sqrt2$. Hence $\Lambda\ge2\sqrt2$.
+\end{theorem}
+\begin{proof}
+Let $x=c(0)$. The continuous function $\theta\mapsto\|x+c(\theta)\|-\|x-c(\theta)\|$ equals $2$ at $\theta=0$ and $-2$ at $\theta=\pi$, where $c(\pi)=-x$. By the intermediate value theorem there is a unit $y$ with $\|x+y\|=\|x-y\|=:a$. Here $a>0$, since $a=0$ would give $y=-x$ and $\|x-y\|=2$. So $J\ge a$. The vectors $u=(x+y)/a$ and $v=(x-y)/a$ are unit vectors with $u+v=2x/a$ and $u-v=2y/a$, so $\|u+v\|=\|u-v\|=2/a$ and $J\ge2/a$. Hence $J^2\ge a\cdot2/a=2$. The second claim is Lemma~\ref{lem:Lam}.
+\end{proof}
+Lean: \lean{jamesConst_ge_sqrt_two}, and \lean{two_sqrt_two_le_bigLambda} for the second claim. The bound $J(X)\ge\sqrt2$ for every normed space of dimension at least two is attributed to Gao and Lau \cite{GaoLau1990Spheres}; we did not check the exact place in their paper, and the proof above needs only the plane.
+
+\subsection{Gołąb's lower bound}
+
+\begin{theorem}\label{thm:golab6}
+$2L\ge6$.
+\end{theorem}
+\begin{proof}
+Let $x=c(0)$. The function $\theta\mapsto\|c(\theta)-x\|$ is $0$ at $0$ and $2$ at $\pi$, so there is $\theta_1\in(0,\pi)$ with $y=c(\theta_1)$ and $\|y-x\|=1$. Then $\det(x,y)>0$, so $y-x$ has an angle $\theta_2$ with $\det(x,y-x)>0$ and $\det(y,y-x)>0$, that is $\theta_1<\theta_2<\pi$. The six unit vectors
+\[
+x,\ y,\ y-x,\ -x,\ -y,\ x-y
+\]
+lie on $\bd$ at the angles $0<\theta_1<\theta_2<\pi<\theta_1+\pi<\theta_2+\pi<2\pi$, and consecutive ones differ by $y-x$, $-x$, $-y$, $x-y$, $x$, $y$, all of norm $1$. This affine-regular hexagon is inscribed in angular order, so by Lemma~\ref{lem:M} on the six arcs, $2L\ge6$.
+\end{proof}
+Lean: \lean{perimeter_ge_six}.
+
+\subsection{Monotonicity of the perimeter in polygon form}\label{sec:fact1}
+
+\begin{theorem}[Fact~1 in polygon form]\label{thm:fact1}
+Let $q_0,\dots,q_m\in V$ with $K\subseteq\conv\{q_0,\dots,q_m\}$. Then
+\[
+2L\le\sum_{i=0}^{m}\|q_{i+1}-q_i\|,\qquad q_{m+1}=q_0 .
+\]
+\end{theorem}
+The walk need not be convex, simple or ordered, and no edge needs to lie on a supporting line. BCGH state the monotonicity of the perimeter under inclusion of convex sets as their Fact~1, with ``less than'' and a reference to \cite[Th.~4C, p.~25]{Schaffer1976Spheres}; Theorem~\ref{thm:fact1} is the non-strict polygon form that this proof uses, with the direct proof below, and BCGH Fact~1 is the source of the idea. If $C\supseteq K$ is a convex polygon, Theorem~\ref{thm:fact1} applied to its vertices gives $\Per(K)\le\Per(C)$.
+
+The proof is a discrete Crofton argument. For a linear functional $\xi$, the variation of $\xi$ along an inscribed polygon of $\bd$ is at most twice the range of $\xi$ on $\bd$, which is at most the variation of $\xi$ along the walk. A finite family of functionals represents the norm on the chords of a given inscribed polygon and bounds it from below everywhere, and the one-dimensional inequalities add up. We use the dual plane $V^*$ with the dual norm $\|\psi\|_*=\sup_{\|x\|\le1}|\psi(x)|$; it is a normed plane, so the lemmas of Section~\ref{sec:circle} apply to it, with a parametrization $c^*$ of its unit circle $S^*$.
+
+\begin{lemma}[W, closed walks]\label{lem:W}
+Let $y_0,\dots,y_N$ be real numbers with $y_N=y_0$. For all $a,b\le N$, $\sum_{k<N}|y_{k+1}-y_k|\ge2|y_a-y_b|$.
+\end{lemma}
+\begin{proof}
+Let $a\le b$. By the triangle inequality the three runs $0\to a$, $a\to b$, $b\to N$ have variation at least $|y_a-y_0|$, $|y_b-y_a|$ and $|y_0-y_b|$, and $|y_a-y_0|+|y_0-y_b|\ge|y_a-y_b|$.
+\end{proof}
+
+\begin{lemma}[U$'$, no alternation]\label{lem:Useq}
+Let $y_0,\dots,y_n\in[A,B]$, and suppose there are no indices $a\le b\le c'\le d\le n$ and level $s$ with $y_a>s$, $y_b<s$, $y_{c'}>s$, $y_d<s$, nor with all four inequalities reversed. Then $\sum_{k<n}|y_{k+1}-y_k|\le2(B-A)$.
+\end{lemma}
+\begin{proof}
+Let $p$ be an index of a maximum and $q$ of a minimum; replacing $y$ by $-y$ if needed, $p\le q$. The sequence does not decrease on $[0,p]$: if $y_k>y_{k+1}$ with $k<p$, the level $s=(y_k+y_{k+1})/2$ and the indices $k,k+1,p,q$ give the excluded pattern, since $y_p\ge y_k>s$ and $y_q\le y_{k+1}<s$. In the same way it does not increase on $[p,q]$ and does not decrease on $[q,n]$, and $y_n\le y_0$, since otherwise the indices $0,p,q,n$ and $s=(y_0+y_n)/2$ give the reversed pattern. The variation is then $(y_p-y_0)+(y_p-y_q)+(y_n-y_q)\le2(y_p-y_q)\le2(B-A)$.
+\end{proof}
+
+\begin{lemma}[U, inscribed polygons]\label{lem:U}
+Let $\xi:V\to\R$ be linear, let $u_0\le\dots\le u_n\le u_0+2\pi$, and let $A\le\xi(c(u_k))\le B$ for all $k$. Then $\sum_{k<n}|\xi(c(u_{k+1}))-\xi(c(u_k))|\le2(B-A)$.
+\end{lemma}
+\begin{proof}
+Put $y_k=\xi(c(u_k))$. If $y_a>s$, $y_b<s$, $y_{c'}>s$, $y_d<s$ with $a\le b\le c'\le d$, the diagonals $[c(u_a),c(u_{c'})]$ and $[c(u_b),c(u_d)]$ meet by Lemma~\ref{lem:diag}, and at the common point $\xi$ would be both $>s$ and $<s$ by linearity. The reversed pattern is excluded by the same argument for $-\xi$. Apply Lemma~\ref{lem:Useq}.
+\end{proof}
+
+\begin{lemma}[R and W, one functional]\label{lem:RW}
+Let $Q_0,\dots,Q_N$ with $Q_N=Q_0$ and $K\subseteq\conv\{Q_0,\dots,Q_{N-1}\}$, let $\xi:V\to\R$ be linear and $0\le u_0\le\dots\le u_n\le2\pi$. Then
+\[
+\sum_{k<n}\bigl|\xi\bigl(c(u_{k+1})-c(u_k)\bigr)\bigr|\le\sum_{i<N}\bigl|\xi(Q_{i+1}-Q_i)\bigr| .
+\]
+\end{lemma}
+\begin{proof}
+Let $M=\max_i\xi(Q_i)$ and $m=\min_i\xi(Q_i)$. A linear functional bounded on a set is bounded by the same constants on its convex hull, so $m\le\xi\le M$ on $\bd\subset K$ (step R). By Lemma~\ref{lem:U} the left side is at most $2(M-m)$, and by Lemma~\ref{lem:W} applied to $\xi(Q_0),\dots,\xi(Q_N)$ the right side is at least $2(M-m)$ (step W).
+\end{proof}
+
+\begin{lemma}[Z, a Crofton family]\label{lem:Z}
+For vectors $v_0,\dots,v_{n-1}\in V$ there are linear functionals $\Theta_0,\dots,\Theta_{M-1}$ on $V$ with
+\[
+\sum_{j<M}|\Theta_j(x)|\le4\|x\|\ \text{ for all }x\in V,\qquad\sum_{j<M}|\Theta_j(v_k)|\ge4\|v_k\|\ \text{ for all }k<n .
+\]
+\end{lemma}
+\begin{proof}
+For each $k$ choose a norming functional $\varphi_k\in S^*$ with $\varphi_k(v_k)=\|v_k\|$. Sort the angles in $[0,2\pi)$ of the points $\pm\varphi_k$ of $S^*$ (and of $c^*(0)$, so that the list is not empty) as $\alpha_0<\alpha_1<\dots<\alpha_{M-1}$, put $\alpha_M=\alpha_0+2\pi$ and $\psi_j=c^*(\alpha_j)$, so that $\psi_M=\psi_0$, and let $\Theta_j=\psi_{j+1}-\psi_j$.
+
+\emph{Upper bound.} For $x\in V$, evaluation $\psi\mapsto\psi(x)$ is a linear functional on $V^*$, and $|\psi_j(x)|\le\|x\|$ because $\|\psi_j\|_*=1$. The angles $\alpha_0\le\dots\le\alpha_M$ lie within one turn, so Lemma~\ref{lem:U} in the plane $V^*$ with $A=-\|x\|$, $B=\|x\|$ gives $\sum_j|\psi_{j+1}(x)-\psi_j(x)|\le4\|x\|$.
+
+\emph{Lower bound.} The sequence $\psi_0(v_k),\dots,\psi_M(v_k)$ is closed and takes the values $\varphi_k(v_k)=\|v_k\|$ and $-\varphi_k(v_k)=-\|v_k\|$, so Lemma~\ref{lem:W} gives $\sum_j|\Theta_j(v_k)|\ge2\cdot2\|v_k\|$.
+\end{proof}
+So $f(x)=\frac14\sum_j|\Theta_j(x)|$ satisfies $f\le\|\cdot\|$ everywhere and $f=\|\cdot\|$ at the given vectors: on these vectors the norm is a nonnegative combination of the functions $|\Theta_j|$. For the Euclidean norm the continuous analogue is the formula $\|x\|=\frac14\int_0^{2\pi}|\langle x,(\cos t,\sin t)\rangle|\,dt$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:fact1}]
+Since $2L$ is the supremum over inscribed polygons, it suffices to fix $0\le u_0\le\dots\le u_n\le2\pi$ and bound $\sum_k\|v_k\|$ with $v_k=c(u_{k+1})-c(u_k)$. Take $\Theta_j$ from Lemma~\ref{lem:Z} for these chords and $Q_i=q_i$ for $i\le m$, $Q_{m+1}=q_0$. Then
+\[
+4\sum_k\|v_k\|\le\sum_k\sum_j|\Theta_j(v_k)|=\sum_j\sum_k|\Theta_j(v_k)|\le\sum_j\sum_i|\Theta_j(Q_{i+1}-Q_i)|\le4\sum_i\|Q_{i+1}-Q_i\|,
+\]
+by the lower bound of Lemma~\ref{lem:Z}, Lemma~\ref{lem:RW} for each $\Theta_j$, and the upper bound of Lemma~\ref{lem:Z}.
+\end{proof}
+
+Lean: \lean{Fact1Seq.two_mul_abs_sub_le_sum} (Lemma~\ref{lem:W}), \lean{Fact1Seq.sum_abs_sub_le_of_noPattern} (Lemma~\ref{lem:Useq}), \lean{Fact1Proof.not_alternate} and \lean{Fact1Proof.sum_abs_circle_le} (Lemma~\ref{lem:U}), \lean{Fact1Proof.sum_abs_chord_le_walk} (Lemma~\ref{lem:RW}), \lean{Fact1Proof.exists_crofton_family} (Lemma~\ref{lem:Z}), and \lean{fact1_of_finrank}, which proves the Lean proposition \texttt{Fact1 V} in every plane.
+The definition \lean{Fact1} (Appendix~\ref{app:lean}) also assumes that every edge $q_iq_{i+1}$ lies on a supporting line of all the points; \lean{fact1_of_finrank} does not use that assumption.
+
+\subsection{Gołąb's upper bound}
+
+\begin{theorem}\label{thm:golab8}
+$2L\le8$.
+\end{theorem}
+\begin{proof}
+By compactness there are unit vectors $x,y$ maximizing $\det(e(x),e(y))$ over pairs of unit vectors (an Auerbach pair \cite{Auerbach1934Groupes,Thompson1996Minkowski}); the maximum $D$ is positive. For $z\in K$, $|\det(e(z),e(y))|\le D$ and $|\det(e(x),e(z))|\le D$, first for unit $z$ and $-z$, then by scaling. By Cramer's rule $z=ax+by$ with $|a|,|b|\le1$, so $K$ lies in the parallelogram with vertices $x+y$, $-x+y$, $-x-y$, $x-y$. Its edges are $-2x$, $-2y$, $2x$, $2y$, of total length $8$, and Theorem~\ref{thm:fact1} gives $2L\le8$.
+\end{proof}
+Each edge of this parallelogram lies on a supporting line (the line $\det(e(x),e(\cdot))=D$ contains $x+y$ and $-x+y$, and so on), so the Lean proof \lean{perimeter_le_eight} can apply \lean{Fact1} as defined; Theorem~\ref{thm:fact1} does not need this.
+
+\subsection{Where the facts are used}
+Theorem~\ref{thm:GL} gives the lower edge $2.8284<2\sqrt2$ of every search range of $\Lambda$ and the independence of the functionals in Proposition~G. Theorems~\ref{thm:golab6} and \ref{thm:golab8} give $3\le L\le4$ and the bounding boxes of all linear searches (gaps at most $8$, $\beta\le4$). Theorem~\ref{thm:fact1} is used twice: for the Auerbach parallelogram in Theorem~\ref{thm:golab8} and for the circumscribed octagon of Proposition~G and Lemma~B. In Lean, the theorem \lean{boundary_form_le_nine_formal} takes the three facts as hypotheses; \lean{boundary_form_le_nine_of_fact1} discharges Gołąb and Gao-Lau and keeps \texttt{Fact1 V}; and
+\lean{boundary_form_le_nine} discharges \texttt{Fact1 V} by \lean{fact1_of_finrank}, so it has no hypothesis left.
+
+\section{Schedules from served sides}\label{sec:schedules}
+
+Fix $p\in P\subset\bd$ and give every $y\in P$ its signed arc offset $o(y)\in(-L,L]$ from $p$, so that $-p$ would have offset $L$. Split $P\setminus\{p\}$ into
+\[
+A^+=\{0<o\le\Lambda\},\quad C^+=\{\Lambda<o\le L\},\quad A^-=\{-\Lambda\le o<0\},\quad C^-=\{-L<o<-\Lambda\}.
+\]
+These sets partition $P\setminus\{p\}$ because $L\ge\Lambda$. The windows $C^+\cup C^-$ lie in the arc of length $2\beta$ around $-p$. Let $a_1,\dots,a_r$ be the points of $A^+$ and $x_1,\dots,x_m$ those of $C^+$, in increasing offset. Let
+\[
+t_i=1+\|a_1-p\|+\sum_{l<i}\|a_{l+1}-a_l\|
+\]
+be the time at which a robot walking from $p$ through $A^+$ (the walker) wakes $a_i$, and $T_j$ the time at which, continuing from $a_r$ (from $p$ if $r=0$) through $x_1,\dots,x_j$, it wakes $x_j$. For $j<k\le m$ put $D^-_{j,k}=\sum_{j<l<k}\|x_{l+1}-x_l\|$ and $D^+_k=\sum_{k\le l<m}\|x_{l+1}-x_l\|$.
+
+\begin{lemma}[Lemma W4]\label{lem:W4}
+Call side $+$ of $p$ \emph{served} if $m=0$, or if for some $j\in\{0,\dots,m\}$:
+\begin{itemize}
+\item (walker) $T_j\le1+\Lambda$ if $j\ge1$;
+\item (server) if $j<m$, there are $k\in\{j+1,\dots,m\}$ and a server with start $s$ and start time $t$ such that $t+\|x_k-s\|+\max(D^-_{j,k},D^+_k)\le1+\Lambda$; the server is the robot woken at $a_1$ ($s=a_1$, $t=t_1$) or, if $r=0$, the free robot at $p$ ($s=p$, $t=1$).
+\end{itemize}
+If $r=0$, only $j=0$ and $j=m$ are allowed. Side $-$ is defined in the same way, clockwise. If both sides of some $p\in P$ are served, $P$ has a schedule with makespan at most $1+\Lambda$.
+\end{lemma}
+\begin{proof}
+The source reaches $p$ at time $1$, and the two robots at $p$ take one side each. On side $+$ the walker wakes $a_1,\dots,a_r$ at the times $t_i\le1+\Lambda$ (Lemma~\ref{lem:M}: its walk is not longer than the arc $(0,\Lambda]$) and then $x_1,\dots,x_j$ at the times $T_j$, so the walker condition bounds its last wake-up. The robot woken at $a_1$ takes no part in that walk. It leaves $a_1$ at time $t_1$ and wakes $x_k$ at time $t_1+\|x_k-a_1\|$; the two robots then at $x_k$ walk $x_k\to x_{k-1}\to\dots\to x_{j+1}$ and $x_k\to x_{k+1}\to\dots\to x_m$, which takes $D^-_{j,k}$ and $D^+_k$ more. If $r=0$, the robot of $p$ that serves side $+$ does this ($j=0$) or walks all of $C^+$ ($j=m$). Every robot starts where it was woken and every node has at most two children, so this is a wake-up tree; it visits every point once, and every wake-up time is at most $1+\Lambda$.
+\end{proof}
+
+Figure~\ref{fig:tree} shows such a schedule on the unit circle of the regular octagon, with the arcs to scale. The robots woken at $a_2,\dots,a_r$ could also serve, but they never do better: $t_1+\|x_k-a_1\|\le t_1+\|a_i-a_1\|+\|x_k-a_i\|\le t_i+\|x_k-a_i\|$.
+
+\begin{lemma}[Lemma S, one window point]\label{lem:S}
+If $A^+\ne\emptyset$ has first point $q=a_1$, then $\|x-q\|\le\|p+q\|$ for every $x\in C^+$ and $\|q-p\|+\|q+p\|\le\Lambda$. So the robot woken at $q$ reaches any single point of $C^+$ by time $1+\|q-p\|+\|q+p\|\le1+\Lambda$. The same holds on side $-$ with the first point of $A^-$ and $C^-$.
+\end{lemma}
+\begin{proof}
+The offset of $q$ lies in $(0,\Lambda]$ and that of $x$ in $(\Lambda,L]$, so $x$ and $-p$ (offset $L$) lie on the counterclockwise half from $q$ to $-q$ (offset $o(q)+L>L$), with $x$ not after $-p$. Lemma~\ref{lem:Mon} gives $\|x-q\|\le\|-p-q\|$, and $\|q-p\|+\|q+p\|\le\Lambda$ is the definition of $\Lambda$ with $u=q$, $v=p$. The robot woken at $q$ starts at time $1+\|q-p\|$.
+\end{proof}
+
+Our notes also use \emph{Lemma W3}: the weaker form of Lemma~W4 in which the server's hop $\|x_k-s\|$ is replaced by its bound $\|p+a_1\|$ from Lemma~\ref{lem:S}, or by $2$ when $r=0$. A side served in the sense of Lemma~W3 is served in the sense of Lemma~W4.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=2.6, >={Stealth[length=4pt]}]
+\draw[gray!70] plot coordinates {(1.000,0.414) (0.414,1.000) (-0.414,1.000) (-1.000,0.414) (-1.000,-0.414) (-0.414,-1.000) (0.414,-1.000) (1.000,-0.414) (1.000,0.414)};
+\coordinate (p) at (1.000,0.000);
+\coordinate (a1) at (0.904,0.510);
+\coordinate (a2) at (-0.093,1.000);
+\coordinate (x1) at (-1.000,0.394);
+\coordinate (x2) at (-1.000,0.294);
+\coordinate (x3) at (-1.000,0.194);
+\coordinate (x4) at (-1.000,0.094);
+\coordinate (b1) at (0.692,-0.722);
+\coordinate (b2) at (-0.505,-0.909);
+\coordinate (y1) at (-1.000,-0.334);
+\coordinate (mp) at (-1.000,0.000);
+\draw[apos] plot coordinates {(1.130,0.023) (1.130,0.468) (0.468,1.130) (-0.468,1.130) (-1.073,0.525)};
+\draw[cpos] plot coordinates {(-1.081,0.517) (-1.130,0.468) (-1.130,0.000)};
+\draw[cneg] plot coordinates {(-1.130,-0.011) (-1.130,-0.468) (-1.081,-0.517)};
+\draw[apos] plot coordinates {(-1.073,-0.525) (-0.468,-1.130) (0.468,-1.130) (1.130,-0.468) (1.130,-0.023)};
+\node[font=\small] at (0.308,1.27) {$A^+$};
+\node[font=\small] at (0.308,-1.27) {$A^-$};
+\node[font=\small, anchor=east] at (-1.17,0.64) {$C^+$};
+\node[font=\small, anchor=east] at (-1.17,-0.64) {$C^-$};
+\fill (0,0) circle (0.018) node[below left, font=\scriptsize] {$0$};
+\draw[->, densely dotted] (0,0) to node[below, font=\scriptsize] {$1$} (p);
+\draw[->, thick] (p) to (a1);
+\draw[->, thick] (a1) to (a2);
+\draw[->, thick] (a2) to (x1);
+\draw[->, thick, dashed] (a1) to (x3);
+\draw[->] (x3) to (x2);
+\draw[->] (x3) to (x4);
+\draw[->, thick] (p) to (b1);
+\draw[->, thick] (b1) to (b2);
+\draw[->, thick, dashed] (b1) to (y1);
+\foreach \q in {p,a1,a2,x1,x2,x3,x4,b1,b2,y1} \fill (\q) circle (0.02);
+\draw (mp) +(-0.03,-0.03) to +(0.03,0.03);
+\draw (mp) +(-0.03,0.03) to +(0.03,-0.03);
+\node[right, font=\scriptsize] at (p) {$p$};
+\node[above right, font=\scriptsize] at (a1) {$a_1$};
+\node[below, font=\scriptsize] at (a2) {$a_2$};
+\node[anchor=east, font=\scriptsize] at (-1.17,0.394) {$x_1$};
+\node[anchor=east, font=\scriptsize] at (-1.17,0.294) {$x_2$};
+\node[anchor=east, font=\scriptsize] at (-1.17,0.194) {$x_3$};
+\node[anchor=east, font=\scriptsize] at (-1.17,0.094) {$x_4$};
+\node[anchor=east, font=\scriptsize] at (-1.17,-0.01) {$-p$};
+\node[anchor=east, font=\scriptsize] at (-1.17,-0.334) {$x'_1$};
+\node[below right, font=\scriptsize] at (b1) {$a'_1$};
+\node[above, font=\scriptsize] at (b2) {$a'_2$};
+\end{tikzpicture}
+\caption{A schedule of Lemma~W4 on the unit circle of the regular octagon, with arc lengths to scale ($L=8(\sqrt2-1)$, $\Lambda=2\sqrt2$). The thick outer arcs are $A^+$ and $A^-$ (offsets of absolute value at most $\Lambda$), and the windows $C^+$ (offsets in $(\Lambda,L]$) and $C^-$ (offsets in $(-L,-\Lambda)$) next to $-p$. The source reaches $p$ at time $1$ (dotted). Side $+$: the walker (solid) wakes $a_1$, $a_2$ and the first window point $x_1$ ($j=1$); the robot woken at $a_1$ (dashed) flies to $x_3$ ($k=3$), and the two robots there walk back to $x_2$ and on to $x_4$. Side $-$: the walker wakes $a'_1$, $a'_2$, and the robot woken at $a'_1$ flies to the single window point $x'_1$. In the octagon norm every wake-up time of this tree is at most $1+\Lambda$.}\label{fig:tree}
+\end{figure}
+
+\subsection{Arc forms}
+Two sufficient conditions depend only on the arc data. Let $d^+$ be the arc length from $p$ to the next point of $P$ counterclockwise. For window points $x_i,\dots,x_l$ put
+\[
+w_a(x_i,\dots,x_l)=\min_{i\le k\le l}\max\bigl(o(x_k)-o(x_i),\ o(x_l)-o(x_k)\bigr),
+\]
+the time two robots starting at $x_k$ need to reach both ends if they walk along arcs. The first ingredient is Lemma~\ref{lem:S}.
+
+\begin{lemma}[Lemma W2a]\label{lem:W2a}
+Assume $\kappa_1\ge0$. Side $+$ of $p$ is served in the sense of Lemma~W4 if $m\le1$, or $d^+>\Lambda$, or $d^++w_a(x_1,\dots,x_m)\le\Lambda-2$.
+\end{lemma}
+\begin{proof}
+Take $j=0$. If $m\le1$ and $q$ exists, the server reaches $x_1$ by $1+\|q-p\|+\|q+p\|\le1+\Lambda$ by Lemma~\ref{lem:S}; if $A^+$ is empty, the free robot reaches it by $1+2\le1+\Lambda$. If $d^+>\Lambda$, then $A^+$ is empty, the free robot reaches any $x_k$ by time $1+2$, and the chord walks from $x_k$ lie on the arc $(\Lambda,L]$ of length $\beta$ (Lemma~\ref{lem:M}), so it finishes by $1+2+\beta\le1+\Lambda$, which is $\kappa_1\ge0$. Otherwise $q$ has offset $d^+$, $\|q-p\|\le d^+$ by Lemma~\ref{lem:M}, $\|x_k-q\|\le\|p+q\|\le2$ by Lemma~\ref{lem:S}, and the chord sums $D^\pm$ are at most the corresponding arc lengths; with the best $k$ the server finishes by $1+d^++2+w_a\le1+\Lambda$.
+\end{proof}
+
+\begin{lemma}[Lemma W3a]\label{lem:W3a}
+Let $A^+=\{q\}$ and $m\ge2$. Side $+$ is served if $m=2$ or $d^++w_a(x_2,\dots,x_m)\le\Lambda-2$.
+\end{lemma}
+\begin{proof}
+Take $j=1$: the walker wakes $x_1$ at $T_1=1+\|q-p\|+\|x_1-q\|\le1+\|q-p\|+\|q+p\|\le1+\Lambda$ by Lemma~\ref{lem:S}. The robot woken at $q$ serves $x_2,\dots,x_m$: for $m=2$ it reaches $x_2$ by $1+\|q-p\|+\|q+p\|\le1+\Lambda$; for $m\ge3$ it finishes by $1+d^++2+w_a(x_2,\dots,x_m)\le1+\Lambda$ as in Lemma~\ref{lem:W2a}.
+\end{proof}
+
+Side $-$ is symmetric in both lemmas, with the clockwise gap $d^-$, the points of $C^-$ and clockwise arc lengths. So if $\kappa_1\ge0$ and each side of some $p$ satisfies the condition of Lemma~\ref{lem:W2a} or Lemma~\ref{lem:W3a}, then $\OPT(P)\le1+\Lambda$. Both conditions depend only on the cyclic gaps $g_0,\dots,g_{n-1}>0$ between consecutive points ($\sum g_k=2L$) and on $\beta$.
+
+\begin{remark}[Lean]
+\lean{SideServed} (\texttt{Schedule.lean}) states Lemma~W4 in relative times, without geometry, and \lean{exists_tree_of_served} builds the tree; \lean{NineAux.schedule_of_served_point} (\texttt{Main.lean}) tracks the point list and adds \texttt{Nodup} for nondegenerate sets. A side that is not \lean{Arc.BadSide} (\texttt{ArcSem.lean}) is \lean{SideServed} given $\kappa_1\ge0$ (\lean{sideServed_of_not_bad}).
+\end{remark}
+
+Lemma~W4 contains several earlier conditions of our notes (sides served separately, a chord version, a version where the walker may take the start of the window). The first of them, a close triple of points, is the first case of the Disk Strategy of \cite{Bonichon2024EuclideanFreezeTag} redone with $\eta$-arc lengths.
+
+\section{Two inequalities between \texorpdfstring{$\Lambda$}{Lambda} and the perimeter}\label{sec:propG}
+
+\begin{proposition}[Proposition G]\label{prop:G}
+In every normed plane, $\kappa_1=2\Lambda-L-2>0.09$.
+\end{proposition}
+\begin{proof}
+\emph{(1) Extremal pair.} By compactness there are $u,v\in K$ with $\|u+v\|+\|u-v\|=\Lambda$. Put $A=\|u+v\|$, $B=\|u-v\|$, and take functionals $f_+,f_-$ of dual norm $1$ with $f_+(u+v)=A$ and $f_-(u-v)=B$. They are linearly independent: dependent functionals of dual norm $1$ are $\pm$ each other, and $f_+=f_-$ would give $2f_+(u)=A+B=\Lambda>2$ while $f_+(u)\le1$ (Theorem~\ref{thm:GL}); $f_+=-f_-$ gives $2f_+(v)=\Lambda$ likewise. So $(a,b)=(f_+(x),f_-(x))$ are linear coordinates.
+
+\emph{(2) Circumscribed octagon.} The convex function $F(x)=\|x+v\|+\|x-v\|$ attains its maximum over $K$ at $u$, and $F(x)\ge(f_++f_-)(x)+(f_+-f_-)(v)$ with equality at $x=u$, so $f_++f_-$ is a subgradient there and $(f_++f_-)(x)\le(f_++f_-)(u)=:s_u$ on $K$. Since $K=-K$, $|a+b|\le s_u$ on $K$. In the same way $G(y)=\|u+y\|+\|u-y\|$ gives $|a-b|\le s_v:=(f_+-f_-)(v)$ on $K$, and $|a|,|b|\le1$ on $K$. So $K\subseteq R=\{|a|\le1,\ |b|\le1,\ |a+b|\le s_u,\ |a-b|\le s_v\}$.
+
+\emph{(3) Inscribed octagon.} $K'=\conv(\pm u,\pm v,\pm(u+v)/A,\pm(u-v)/B)\subseteq K$, so $\eta\le\rho$, the gauge of $K'$.
+
+\emph{(4) Fact 1.} Theorem~\ref{thm:fact1} for the vertices of $R$ gives $2L\le\Per_\eta(R)\le\Per_\rho(R)$.
+
+\emph{(5) The octagon bound.} With $\alpha=f_+(u-v)$ and $\beta'=f_-(u+v)$ (not to be confused with $\beta=L-\Lambda$), the coordinates are $u=((A+\alpha)/2,(\beta'+B)/2)$, $v=((A-\alpha)/2,(\beta'-B)/2)$, $(u+v)/A=(1,\beta'/A)$, $(u-v)/B=(\alpha/B,1)$, and $s_u=(A+B+\alpha+\beta')/2$, $s_v=(A+B-\alpha-\beta')/2$. Since $|f_\pm|\le1$ on $K$, $\Lambda-2\le s_u,s_v\le2$, and $R$ has sides of coordinate length $\Lambda-2$ on $a=\pm1$ and $b=\pm1$ and corner cuts of sizes $2-s_u$ and $2-s_v$, so
+\[
+\tfrac12\Per_\rho(R)=(\Lambda-2)\bigl(\rho(1,0)+\rho(0,1)\bigr)+(2-s_u)\,\rho(1,-1)+(2-s_v)\,\rho(1,1).
+\]
+Each direction $d=\lambda p'+\mu q'$ with $p',q'$ two independent vectors among $u,v,(u+v)/A,(u-v)/B$ has $\rho(d)\le|\lambda|+|\mu|$. Let $\bar\rho(d)$ be the minimum of $|\lambda|+|\mu|$ over the six pairs $\{p',q'\}$; in the coordinates above it is an explicit function of $(A,B,\alpha,\beta')$, each value $|\lambda|+|\mu|$ having the denominator $D=AB-\alpha\beta'$ (for example $d=(1,0)=\lambda v+\mu(u+v)/A$ gives $|\lambda|+|\mu|=(2|\beta'|+A|B-\beta'|)/D$). So
+\[
+\tfrac12\Per_\rho(R)\le\Gamma(A,B,\alpha,\beta'):=(\Lambda-2)\bigl(\bar\rho(1,0)+\bar\rho(0,1)\bigr)+(2-s_u)\,\bar\rho(1,-1)+(2-s_v)\,\bar\rho(1,1).
+\]
+
+\emph{(6) The finite inequality.} The parameters satisfy $A+B=\Lambda\ge2\sqrt2$, $A,B\le2$, $|\alpha|\le B$ and $|\beta'|\le A$ (dual norm $1$), the coordinates of $u$ and $v$ lie in $[-1,1]$ (so $|\alpha|\le2-A$ and $|\beta'|\le2-B$), and $K'\subseteq R$. On this set $\Gamma(A,B,\alpha,\beta')<2(A+B)-2-0.09$, which is checked by computer (Section~\ref{sec:boxes}). Hence $L\le\frac12\Per_\rho(R)\le\Gamma<2\Lambda-2-0.09$.
+\end{proof}
+
+\begin{lemma}[Lemma B]\label{lem:B}
+For each row $(\Lambda_{\mathrm{lo}},\Lambda_{\mathrm{hi}},b)$ of Figure~\ref{fig:bins} (and Table~\ref{tab:bins}), every norm with $\Lambda\in[\Lambda_{\mathrm{lo}},\Lambda_{\mathrm{hi}}]$ has $\beta<b$. In particular $\beta<0.747$ in every norm.
+\end{lemma}
+\begin{proof}
+As in Proposition~G, with $A+B=\Lambda$ and $L\le\Gamma$ it suffices that $\Gamma(A,B,\alpha,\beta')<A+B+b$ on the parameter set restricted to $A+B\in[\Lambda_{\mathrm{lo}},\Lambda_{\mathrm{hi}}]$, a finite inequality checked by computer for each row. The bins cover $[2.8284,4]\supset[2\sqrt2,4]$, and the largest $b$ is $0.747$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.05cm, y=5.0cm]
+\draw[->] (0,0) to (12.35,0) node[below, font=\scriptsize] {$\Lambda$};
+\draw[->] (0,0) to (0,0.84) node[left, font=\scriptsize] {$\beta$};
+\foreach \yy in {0,0.2,0.4,0.6,0.8} {\draw (-0.08,\yy) to (0,\yy); \node[left, font=\tiny] at (-0.08,\yy) {\yy};}
+\foreach \i/\b in {0/0.747,1/0.733,2/0.708,3/0.683,4/0.658,5/0.601,6/0.55,7/0.44,8/0.35,9/0.20,10/0.095,11/0.035} {
+  \fill[blue!18] (\i+0.06,0) rectangle (\i+0.94,\b);
+  \draw[blue!60!black] (\i+0.06,\b) to (\i+0.94,\b);
+}
+\foreach \i/\b in {0/0.747,1/0.733,2/0.708,3/0.683,4/0.658,5/0.601,6/0.55,7/0.44,8/0.35} {
+  \node[below, font=\tiny] at (\i+0.5,\b) {\b};
+}
+\foreach \i/\b in {9/0.20,10/0.095,11/0.035} {
+  \node[above, font=\tiny] at (\i+0.5,\b) {\b};
+}
+\foreach \i/\e in {0/2.8284,1/2.84,2/2.86,3/2.88,4/2.9,5/2.95,6/3,7/3.1,8/3.2,9/3.4,10/3.6,11/3.8,12/4} {
+  \draw (\i,0) to (\i,-0.012);
+  \node[rotate=90, anchor=east, font=\tiny] at (\i,-0.02) {\e};
+}
+\draw[dashed, red!70!black] (0,0.747) to (12,0.747);
+\node[font=\tiny, red!70!black, anchor=south east] at (12,0.749) {Lean nine-point search: $\beta\le0.747$ on $[2.8284,4]$};
+\fill (0.02,0.4853) ellipse (0.06 and 0.0095);
+\node[font=\tiny, anchor=west] at (0.12,0.4853) {octagon $6\sqrt2-8$};
+\draw[fill=white] (0.02,0.3132) ellipse (0.06 and 0.0095);
+\node[font=\tiny, anchor=west] at (0.12,0.3132) {$\ell_2$: $\pi-2\sqrt2$};
+\fill (6,0) +(-0.06,-0.0095) rectangle +(0.06,0.0095);
+\node[font=\tiny, anchor=south] at (6,0.012) {hexagon};
+\fill (12,0) +(-0.06,-0.0095) rectangle +(0.06,0.0095);
+\node[font=\tiny, anchor=south west] at (12.03,0.004) {$\ell_1$};
+\end{tikzpicture}
+\caption{The bins of Lemma~B, drawn as a table: one column per bin of $\Lambda$ (bin edges under the axis, columns of equal width, not to scale in $\Lambda$), with the proved strict upper bound $b$ on $\beta=L-\Lambda$ as the height and its value printed at the top. The dashed line is the single bound used by the Lean nine-point search. Marks show the exact values of named norms at their $\Lambda$: the regular octagon and $\ell_2$ at $\Lambda=2\sqrt2$ (left edge), the affinely regular hexagon at $\Lambda=3$ and $\ell_1$ at $\Lambda=4$ (both $\beta=0$). Near $\Lambda=2\sqrt2$ the proved bound $0.747$ is well above the octagon value $0.4853$.}\label{fig:bins}
+\end{figure}
+
+\begin{remark}
+The constant $0.09$ is far from sharp: the smallest $\kappa_1$ found over norms is $6-4\sqrt2\approx0.343$, at the regular octagon. For $n\le8$ only the sign of $\kappa_1$ is used. For $n=9$ the written proof uses $\kappa_1\ge9/100$ and the $12$ bins of Lemma~B, while the Lean proof uses $\kappa_1\ge9/100$ and only the largest bound $\beta\le0.747$ (Section~\ref{sec:lean9}).
+\end{remark}
+
+\subsection{Certifying the finite inequalities}\label{sec:boxes}
+\emph{Written proof.} Interval branch and bound in C with outward rounding after every operation over boxes of $(A,B,\alpha,\beta')$: a box is discarded when a constraint fails at all its points, verified when the lower bound of $2(A+B)-2$ on the box exceeds the upper bound of $\Gamma$ on the box plus the margin, and split otherwise. For margin $0.09$ all boxes are resolved, with $182\,981\,408$ verified and $32\,675\,340$ discarded; at margin $0$, $5\,648\,098$ and $1\,061\,282$ (\texttt{written/runs/g1/g1\_margin009.txt} and \texttt{g1\_margin0.txt}). With margin $0.2$ boxes remain unresolved, as they must. The 12 rows of Lemma~B are checked the same way, a box being verified when the lower bound $\max(A_{\mathrm{lo}}+B_{\mathrm{lo}},\Lambda_{\mathrm{lo}})+b$ of $A+B+b$ on it exceeds the upper bound of $\Gamma$, with bin edges padded by $10^{-9}$ (box counts in Table~\ref{tab:bins}).
+
+\emph{Lean.} The C programs are not part of the Lean proof; the Lean statements are checked by a separate polynomial method. \lean{exists_octagon} (\texttt{PropGGeom.lean}) carries out steps (1) to (5) and yields $A,B,\alpha,\beta'$ in the set $\Pi$ given by $A\le2$, $B\le2$, $A+B\ge2.8284271$, $|\alpha|\le2-A$, $|\beta'|\le2-B$, with $A+B=\Lambda$ and $L\le\mathrm{octB}(A,B,\alpha,\beta')$, where octB (\lean{PropG.octagonBound}) is $\Gamma$ with each $\bar\rho(d)$ replaced by the smaller of two of its six values, so $\mathrm{octB}\ge\Gamma$:
+\[
+\mathrm{octB}=\frac{(\Lambda-2)(m_{10}+m_{01})+(2-s_u)\,m_{1,-1}+(2-s_v)\,m_{11}}{D},\qquad D=AB-\alpha\beta'>0,
+\]
+with $m_{10}=\min(2|\beta'|+A|B-\beta'|,\ 2|\beta'|+A|B+\beta'|)$, $m_{01}=\min(2|\alpha|+B|A-\alpha|,\ 2|\alpha|+B|A+\alpha|)$, $m_{11}=\min(2(A-\beta')+A|t|,\ 2(B-\alpha)+B|t|)$ and $m_{1,-1}=\min(2(A+\beta')+A|t'|,\ 2(B+\alpha)+B|t'|)$, where $t=\beta'+B-A-\alpha$ and $t'=A-\alpha+\beta'-B$. It uses Theorem~\ref{thm:fact1} for the octagon (\texttt{m = 7}) and Theorem~\ref{thm:GL}. Then:
+\begin{itemize}
+\item Coordinates $(\sigma,A,s_a,s_b)$ with $\sigma=A+B$, $B=\sigma-A$, $\alpha=(2-A)s_a$, $\beta'=(2-B)s_b$. The symmetries $(\alpha,\beta')\mapsto(-\alpha,-\beta')$ and $(A,B,\alpha,\beta')\mapsto(B,A,\beta',\alpha)$ of octB reduce to $s_a\in[0,1]$, $s_b\in[-1,1]$ and $A\in[\sigma/2,2]$ (\lean{octB_neg}, \lean{octB_swap}).
+\item On $\Pi$ the bound octB equals $N_{\max}/D$ with $D=AB-\alpha\beta'$, where $N_{\max}$ is the maximum of the forms in each group (\lean{octB_eq}). With one form chosen per group, each statement becomes the positivity of $32$ piece polynomials with integer coefficients, of degree at most $3,3,2,2$ in $(\sigma,A,s_a,s_b)$, assembled from $14$ base polynomials; \texttt{PropGReduce.lean} proves that the coefficient lists are the intended polynomials.
+\item On a dyadic box each variable is $y=(p+s\tau)/Q$ with $\tau\in[-1,1]$, and the checker computes the integer polynomial in $\tau$ equal to $Q_\sigma^3Q_A^3Q_{s_a}^2Q_{s_b}^2$ times the piece. Its lower bound on $[-1,1]^4$ is the constant term, plus $\min(q,0)$ for every other monomial with all exponents even, minus $|q|$ for the rest. A leaf checks the pieces that sign tests on the box leave possible.
+\item Soundness (\lean{ev4_substAll}, \lean{lowerB_le}, \lean{leafOk_sound}, \lean{PropG.run_sound}, \lean{stmt_sound}) is proved in Lean. Each of the $14$ statements (Proposition~G with margins $0$ and $9/100$, the $12$ rows of Lemma~B) is a skeleton tree plus chunk files checked by \texttt{decide +kernel}, giving $\mathrm{octB}<(c_1\sigma+c_0)/c_N$ on $\Pi$ for $\sigma$ in the range of the statement (\lean{std_bound}). The statements have between one and six chunk files, each of which states its number of subtrees and piece checks in its header, and there are \nPropGFiles{} \texttt{PropG*.lean} files in all.
+\end{itemize}
+The results are \lean{propG} ($\kappa_1>0$ and $\kappa_1>9/100$), \lean{lemmaB} and \lean{Chord.NineAux.beta_le} ($\beta\le0.747$ for $\Lambda\in[2.8284,4]$, by cases over the 12 rows).
+
+\section{Three to eight points: arc data suffice}\label{sec:arcs}
+
+\begin{proposition}\label{prop:arcs}
+Let $3\le n\le8$. For all arc data $g_0,\dots,g_{n-1}>0$ and $\beta$ with $\sum_kg_k=2L$, $3\le L\le4$, $\beta\ge0$, $\Lambda=L-\beta\ge2.8284$ and $\kappa_1\ge0$, some point has both sides served in the sense of Lemma~\ref{lem:W2a} or Lemma~\ref{lem:W3a}. Hence $\OPT(P)\le1+\Lambda$ for every $P\subset\bd$ with $3\le|P|\le8$.
+\end{proposition}
+The arc data of every $P\subset\bd$ satisfy the hypotheses by Theorems~\ref{thm:golab6}, \ref{thm:golab8}, \ref{thm:GL}, Lemma~\ref{lem:Lam} and Proposition~\ref{prop:G}; only the sign of $\kappa_1$ is used.
+
+\emph{Encoding.} Side $+$ of point $i$ is not W2a-served iff the next point is within $\Lambda$, $C^+$ holds $m\ge2$ points and $d^++w_a>\Lambda-2$. The window is an arc, so its points are the $a$-th to $b$-th points after $i$ for some $2\le a<b\le n-1$. Membership says that the $(a-1)$-th point is at distance at most $\Lambda$, the $a$-th beyond $\Lambda$, the $b$-th at most $L$ and the $(b+1)$-th, where it exists, beyond $L$; each distance is a sum of gaps. With $c_0=\Lambda-2-d^+$ and coordinates $x_a<\dots<x_b$, $w_a>c_0$ iff for some split $k_0\in\{a-1,\dots,b\}$ both $x_b-x_{k_0}>c_0$ (if $k_0\ge a$) and $x_{k_0+1}-x_a>c_0$ (if $k_0<b$). Side $-$ is the same with clockwise distances and the window $(\Lambda,L)$. The W3a case ($a=2$) is encoded the same way with the first window point dropped. So ``point $i$ has a side that is not served'' is a disjunction of finitely many systems of linear inequalities in $(g_0,\dots,g_{n-1},\beta)$, some strict: per point, $44$ systems for W2a at $n=6$, and $68$ and $116$ for W2a or W3a at $n=7$ and $8$. A counterexample is a choice of one system per point whose union with the hypotheses is feasible. Rotating the labels, $g_0$ is a largest gap.
+
+\emph{Certificates.} A depth-first search chooses systems point by point and discards a branch only when its inequalities are infeasible, proved in rational arithmetic: with a slack $t$ subtracted from every strict inequality, a branch is impossible iff $\max t\le0$, and a certificate is a vector of multipliers $y\ge0$, summing to $1$ over the strict rows, whose combination bounds $t$ by a rational number $\le0$ on the box $0\le g_k\le8$, $0\le\beta\le4$, which every branch implies. The LP solver HiGHS (through SciPy) proposes $y$; the bound is recomputed exactly, and a branch whose certificate fails is kept. A branch that survives all $n$ points would be reported only with a rational witness. In all runs no branch survives and no branch is kept without a certificate (Table~\ref{tab:arc}).
+
+\emph{Lean.} \texttt{ArcGen.lean} generates the same systems in Lean with the rule that allows W2a or W3a for every $n$ (called w3a), with parameters $\langle n,0,40000,28284,40000\rangle$ in units of $1/10000$: $\kappa_1\ge0$, $\beta\le4$, $\Lambda\in[2.8284,4]$. \texttt{LinCore.lean} defines the computable part: a row (\lean{Lin.Row}) with integer coefficients, an integer constant and a strictness flag; a certificate, a list of pairs (row index, natural multiplier), which \lean{Lin.checkCert} accepts when some strict row has a positive multiplier and the maximum of the combination over the box $0\le x_k\le\mathrm{ub}_k$ is $\le0$; and a search tree, a stream of tokens \lean{Lin.Tok} (\texttt{cert} and \texttt{split}) checked by \lean{Lin.run}. \texttt{LinCheck.lean} reads a row as $\sum_k\mathrm{coef}_kx_k+\mathrm{const}\ge0$ ($>0$ if strict) and proves soundness: no point of the box satisfies all rows of an accepted certificate (\lean{checkCert_sound}), an accepted stream refutes its disjunction of systems (\lean{Lin.run_sound}), and \lean{refute_plan} combines separately checked parts with a cover check. Everything is computable, and acceptance is proved by \texttt{decide +kernel}. For $n=3$ and $4$ the plan is a single \texttt{split} with no children: point $0$ has no bad-side system. For $n=8$ the plan is split by the $116$ options of point $0$. \lean{FreezeTag.served_of_refute} (\texttt{ArcMain.lean}) shows that the true arc data of a configuration with gap $0$ largest satisfy the base rows, so some point has no bad side and both its sides are \lean{SideServed}.
+
+\begin{table}[t]
+\centering\small
+\caption{Arc searches. Top: the written proof's runs of \texttt{written/checks/arc\_exact.py} (rational certificates only; real and user time in seconds from the saved runs). Bottom: the kernel-checked Lean plans with rule w3a, certificate tokens counted in the Lean files.}\label{tab:arc}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Python run & systems/point & nodes & certificates & real / user \\
+\midrule
+\texttt{w2a 5} & 20 & 20 & 381 & 0.41 / 0.72 \\
+\texttt{w2a 6} & 44 & 97 & 4172 & 2.12 / 5.57 \\
+\texttt{w2a 6}, $\kappa_1\ge9/100$ & 44 & 97 & 4172 & 2.07 / 5.51 \\
+\texttt{w2a 6}, no rotation & 44 & 565 & 24296 & 11.63 / 13.06 \\
+\texttt{w3a 7} & 68 & 264 & 17689 & 9.47 / 9.88 \\
+\texttt{w3a 8} & 116 & 1810 & 208151 & 124.20 / 123.95 \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+$n$ & Lean plan & certificate tokens \\
+\midrule
+3, 4 & one \texttt{split}, no children & 0 \\
+5 & 1 chunk & 111 \\
+6 & 3 chunks & 1618 \\
+7 & 29 chunks & 17689 \\
+8 & 320 chunks, 116 parts, 75 sub-part files & 208151 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For $n=7$ and $8$ the Lean certificate counts equal the Python counts; for $n=5$ and $6$ the Lean search uses rule w3a and the saved Python runs W2a alone, so the counts differ. Two remarks show what the hypotheses do. Rule W2a alone needs $\kappa_1\ge0$ already at $n=6$: for the gaps $536/169$, $309/338$, $29/338$, $478/169$, $29/338$, $309/338$ with $\beta=198/169$, so $\kappa_1=-58/169$, no point has both sides served by W2a (\texttt{arc\_exact.py w2a 6 -1 4 4 rotation}, saved as \texttt{written/runs/arc/w2a\_n6\_gneg.txt}). Under rule w3a these data are not a counterexample, since $p_3$ and $p_4$ have both sides served, and the w3a search finds no six-point counterexample even under the weaker hypothesis $\kappa_1\ge-1$ (\texttt{written/runs/arc/w3a\_n6\_gneg.txt}). With $\kappa_1\ge9/100$, W2a alone fails at $n=7$, for instance at $\beta=191/200$ and gaps $2609/1000$, $609/1000$, $609/1000$, $2609/1000$, $609/1000$, $173/500$, $609/1000$ ($L=4$, $\Lambda=3.045$, $\kappa_1=0.09$, slack $173/1000$), and with $\kappa_1\ge0.34314$ and $\beta\le0.4853$ (the octagon values) at data with slack $0.028$ that scale to a 7-point set on the unit circle of the regular octagon. In the two seven-point examples W3a serves the unserved sides. For $n=5$ the written notes contain a separate combinatorial proof through a window graph; it is not used in Lean.
+
+\section{Nine points: chords as unknowns}\label{sec:nine}
+
+\subsection{Arc data fail}
+The arc conditions do not settle $n=9$. The failure is exact for abstract arc data and numerical for the regular octagon norm. With $\Lambda\le2.8285$ and $\beta\le0.4853$ the arc search finds rational data, checked exactly, where neither W2a nor W3a serves any point: $\beta=33/68$ and gaps
+\[
+238/99,\ 217/488,\ 31/763,\ 40/99,\ 217/488,\ 2,\ 217/488,\ 40/99,\ 31/763
+\]
+($L=3.31370$, $\Lambda=2.82840$), smallest strict slack $0.0203$. A floating-point evaluation places such data on the unit circle of the regular octagon: scaled to the $L$ and $\beta$ of that norm and rounded to $10^{-9}$, every relative coordinate stays at least $0.0202$ from the window boundaries, every gap at least $0.0202$ from $\Lambda$, and every margin of an unserved side at most $-0.0202$. Any gaps with sum $2L$ are the gaps of a point set on the octagon circle, so, up to this evaluation, there is a 9-point set there on which the arc forms serve no point (Figure~\ref{fig:nine}). A bound on $\beta$ valid in every norm holds for the octagon, so, numerically, no such bound lets the arc conditions settle $n=9$. On the same set the schedules of W2a and W3a with chords in place of arcs do serve a point, with set margin at least $+0.006$ over $400$ rotations and the reflection (numerical), and the true margins of Lemma~W3 (Section~\ref{sec:schedules}) and Lemma~\ref{lem:W4} are at least $+0.38$. The loss is in the estimates $\|q-p\|\le d^+$, $\|q+p\|\le2$ and chord $\le$ arc, each sharp only when the points involved lie on one edge.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=2.55, >={Stealth[length=3.5pt]}]
+\draw[gray!70] plot coordinates {(1.000,0.414) (0.414,1.000) (-0.414,1.000) (-1.000,0.414) (-1.000,-0.414) (-0.414,-1.000) (0.414,-1.000) (1.000,-0.414) (1.000,0.414)};
+\coordinate (q0) at (1.000,0.200);
+\coordinate (q1) at (-0.791,0.623);
+\coordinate (q2) at (-1.000,0.265);
+\coordinate (q3) at (-1.000,0.224);
+\coordinate (q4) at (-1.000,-0.180);
+\coordinate (q5) at (-0.851,-0.563);
+\coordinate (q6) at (0.805,-0.609);
+\coordinate (q7) at (1.000,-0.245);
+\coordinate (q8) at (1.000,0.159);
+\coordinate (mq0) at (-1.000,-0.200);
+\draw[cpos] plot coordinates {(-1.280,0.353) (-1.280,-0.256)};
+\draw[cneg] plot coordinates {(-1.280,-0.269) (-1.280,-0.530) (-1.044,-0.767)};
+\draw[uns,->] plot coordinates {(1.080,0.240) (1.080,0.440)};
+\draw[uns,->] plot coordinates {(-0.909,0.746) (-0.727,0.928)};
+\draw[uns,->] plot coordinates {(-1.170,0.333) (-1.170,0.485) (-1.095,0.560)};
+\draw[uns,->] plot coordinates {(-1.080,0.223) (-1.080,-0.017)};
+\draw[uns,->] plot coordinates {(-1.080,-0.218) (-1.080,-0.440)};
+\draw[uns,->] plot coordinates {(-0.913,-0.629) (-0.743,-0.798)};
+\draw[uns,->] plot coordinates {(0.926,-0.729) (0.744,-0.911)};
+\draw[uns,->] plot coordinates {(1.080,-0.245) (1.080,-0.005)};
+\draw[uns,->] plot coordinates {(1.170,-0.310) (1.170,-0.485) (1.112,-0.543)};
+\draw[uns,->] plot coordinates {(1.170,0.163) (1.170,-0.094)};
+\foreach \q in {q0,q1,q2,q3,q4,q5,q6,q7,q8} \fill (\q) circle (0.02);
+\draw (mq0) +(-0.025,-0.025) to +(0.025,0.025);
+\draw (mq0) +(-0.025,0.025) to +(0.025,-0.025);
+\node[anchor=west, font=\scriptsize] at (-0.96,-0.28) {$-p_0$};
+\node[anchor=east, font=\scriptsize] at (0.96,0.29) {$p_0$};
+\node[anchor=east, font=\scriptsize] at (0.96,0.10) {$p_8$};
+\node[anchor=east, font=\scriptsize] at (0.96,-0.245) {$p_7$};
+\node[anchor=south west, font=\scriptsize] at (q6) {$p_6$};
+\node[anchor=south west, font=\scriptsize] at (q5) {$p_5$};
+\node[anchor=west, font=\scriptsize] at (-0.96,-0.11) {$p_4$};
+\node[anchor=west, font=\scriptsize] at (-0.96,0.19) {$p_3$};
+\node[anchor=west, font=\scriptsize] at (-0.96,0.32) {$p_2$};
+\node[anchor=north west, font=\scriptsize] at (q1) {$p_1$};
+\node[font=\scriptsize, red!70!black] at (-0.40,0.05) {$C^+(p_0)$};
+\node[font=\scriptsize, orange!80!black] at (-0.30,-0.40) {$C^-(p_0)$};
+\end{tikzpicture}
+\caption{Schematic: the nine points with the exact arc gaps $238/99$, $217/488$, $31/763$, $40/99$, $217/488$, $2$, $217/488$, $40/99$, $31/763$, scaled to the unit circle of the regular octagon ($\beta=6\sqrt2-8$; the rotation is arbitrary). Each arrow marks a side that neither W2a nor W3a serves, exactly for the rational data and by a floating-point evaluation (margin $0.0202$) for the octagon: counterclockwise for side $+$, clockwise for side $-$ ($p_7$ has both). The thick arcs are the windows of $p_0$ next to $-p_0$: $C^+(p_0)$ holds $p_2,p_3,p_4$ and $C^-(p_0)$ holds $p_5$. On this set the true chord schedules do serve some point (numerical, set margin at least $+0.006$), so the loss is in the arc estimates, not in the schedules.}\label{fig:nine}
+\end{figure}
+
+\subsection{The relaxation}
+Label $P=\{p_0,\dots,p_8\}$ counterclockwise, let $g_k$ be the arc gap from $p_k$ to $p_{k+1}$ (indices mod $9$) and rotate so that $g_0$ is a largest gap. The unknowns are $g_0,\dots,g_8$, $\beta$ and, for $i<j$, the chords $c_{ij}=\|p_j-p_i\|$ and $e_{ij}=\|p_i+p_j\|$. Every distance between two of the $18$ points $\pm p_i$ is some $c_{ij}$, $e_{ij}$ or $2$. The following hold at the true values in every norm:
+\begin{itemize}
+\item[(R1)] $3\le L\le4$; $\Lambda_{\mathrm{lo}}\le\Lambda\le\Lambda_{\mathrm{hi}}$ and $0\le\beta\le b$ for a row of Lemma~B; $\kappa_1\ge9/100$; $g_0\ge g_k$; every distance in $[0,2]$.
+\item[(R2)] $c_{ij}$ is at most each of the two arcs between $p_i$ and $p_j$ (Lemma~\ref{lem:M}), and $c_{ij}+e_{ij}\le\Lambda$ (definition of $\Lambda$).
+\item[(R3)] The triangle inequality for every three of the $18$ points.
+\item[(R4)] Corollary~\ref{cor:R4} for every four points of $P$ in cyclic order.
+\item[(R5)] If $p_j$ is at counterclockwise offset $o$ from $p_i$, then $e_{ij}=\|p_j-(-p_i)\|\le|L-o|$ (Lemma~\ref{lem:M}, with $-p_i$ at offset $L$).
+\item[(R6)] For one of the $18$ points $u$ and points $v_1,\dots,v_s$ of $\pm P$ in this order on a half from $u$: $\|v_{l+1}-u\|\ge\|v_l-u\|$ (Lemma~\ref{lem:Mon}), and for $a<b$, $\|v_a-u\|+\|v_b-v_a\|+2\|u+v_b\|\le4+\|v_b-u\|$ (Lemma~\ref{lem:FM}).
+\end{itemize}
+(R1) to (R4) are linear in the unknowns; (R5) and (R6) need to know which offsets are below $L$ and the order along halves, and are added once the search has fixed these.
+
+\subsection{Unserved sides}
+Call $P$ \emph{nondegenerate} if no offset between two of its points equals $\Lambda$, $L$ or $2L-\Lambda$. For a point $p_i$ of a nondegenerate $P$, $A^+$ consists of the first $r$ points after $p_i$ (offsets in $(0,\Lambda)$) and $C^+$ of the next $m$ (offsets in $(\Lambda,L)$). A side with $m\le1$ is served (Lemma~\ref{lem:S}, or the free robot within $1+2$). 
+
+\begin{lemma}\label{lem:unserved}
+If side $+$ of $p_i$ has $m\ge2$ and is not served in the sense of Lemma~W4, then:
+\begin{itemize}
+\item if $r\ge1$, there is $w\in\{1,\dots,m\}$ with $T_w>1+\Lambda$ such that for every $j\in\{0,\dots,w-1\}$ there is $k_0\in\{j,\dots,m\}$ with $t_l+\|x_k-a_l\|+D^+_k>1+\Lambda$ for every $k\in\{j+1,\dots,k_0\}$ and $t_l+\|x_k-a_l\|+D^-_{j,k}>1+\Lambda$ for every $k\in\{k_0+1,\dots,m\}$, for every $l\le r$;
+\item if $r=0$, then $T_m>1+\Lambda$, and the same holds for $j=0$ with the free robot, $1+\|x_k-p_i\|$ in place of $t_l+\|x_k-a_l\|$.
+\end{itemize}
+\end{lemma}
+\begin{proof}
+If $r\ge1$, taking $j=m$ in Lemma~W4 makes the server condition void, so $T_m>1+\Lambda$; let $w$ be the least $j\ge1$ with $T_j>1+\Lambda$. For $j<w$ the walker condition holds, so the server condition fails at every split $k$: $t_1+\|x_k-a_1\|+\max(D^-_{j,k},D^+_k)>1+\Lambda$. The quantity $t_1+\|x_k-a_1\|+D^-_{j,k}$ does not decrease in $k$: $D^-$ gains a chord, and $\|x_k-a_1\|$ does not decrease by Lemma~\ref{lem:Mon}, since $x_{j+1},\dots,x_m$ lie in this order on the half from $a_1$ to $-a_1$. So the splits where it exceeds $1+\Lambda$ form a final segment $\{k_0+1,\dots,m\}$, and at the other splits the forward walk is late. For $l\ge2$, $t_1+\|x_k-a_1\|\le t_l+\|x_k-a_l\|$, so the robot woken at $a_l$ is late too. If $r=0$, Lemma~W4 allows $j=0$ and $j=m$, both fail, and the argument is the same with the free robot and Lemma~\ref{lem:Mon} on the half from $p_i$.
+\end{proof}
+So in a nondegenerate $P$ with $\OPT(P)>1+\Lambda$, every point has a side whose inequalities of Lemma~\ref{lem:unserved} hold at the true values, all strict ones strictly.
+
+\subsection{The search of the written proof}
+\begin{proposition}\label{prop:nine}
+For every normed plane and every $P\subset\bd$ with $|P|=9$, $\OPT(P)\le1+\Lambda$.
+\end{proposition}
+The written proof (\texttt{written/checks/chord\_exact.py}) searches depth first over $p_0,\dots,p_8$. For each point it chooses a side and $(r,m)$ with $m\ge2$, which adds the strict offset inequalities that define $A$ and $C$, (R5), and (R6) for $u=p_i$ and for $u=a_l$; then $w$; then a $k_0$ for each $j<w$. After every choice the LP maximizing the slack $t$ is considered, and a branch is discarded only with a rational dual certificate on the box $0\le g_k\le8$, $0\le\beta\le4$, distances in $[0,2]$. At a leaf every point has chosen a side, which fixes for every pair whether the offset is below $L$ and hence the cyclic order of the $18$ points $\pm p_i$; the level-2 system adds (R4) for every four of the $18$ points in this order and (R6) on both halves of each, and a leaf counts as closed only with a certificate for that system. The $56$ side structures of $p_0$ are independent tasks. The run over $12$ bins of $\Lambda$ covering $[2.8284,4]$, with the bounds of Lemma~B and $\kappa_1\ge9/100$, closed every bin: no open leaf and no branch kept without a certificate. It solved $7\,153\,091$ LPs in all, pruned $6\,715\,993$ branches by certificates (summed over the $672$ (bin, task) results, each task counted once), and only $32$ leaves reached level 2, all in the first two bins (Table~\ref{tab:nine}). Since a nondegenerate counterexample satisfies every system on its path with $t>0$, none exists, and Section~\ref{sec:assembly} removes nondegeneracy.
+
+\begin{table}[t]
+\centering\small
+\caption{Per bin of $\Lambda$: the bound $b$ of Lemma~B; the boxes of its interval branch and bound in the written proof (all boxes resolved; minimum box width $0.0005$ for $\Lambda_{\mathrm{lo}}<3$ and $0.001$ otherwise); and the nine-point search of the written proof, \texttt{chord\_exact.py} in exact mode with $\kappa_1\ge9/100$ ($2832$ base rows, $56$ tasks per bin, no open leaf, no branch kept without a certificate): LPs and leaves closed at level 2.}\label{tab:bins}\label{tab:nine}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Lemma B boxes} & \multicolumn{2}{c}{nine-point search} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+$\Lambda$ bin & $b$ & verified & infeasible & split & LPs & level 2 \\
+\midrule
+$[2.8284, 2.84]$ & 0.747 & 61\,793\,782 & 11\,901\,450 & 73\,695\,231 & 1\,317\,288 & 16 \\
+$[2.84, 2.86]$ & 0.733 & 65\,129\,968 & 7\,999\,270 & 73\,129\,237 & 1\,311\,756 & 16 \\
+$[2.86, 2.88]$ & 0.708 & 65\,850\,816 & 7\,837\,084 & 73\,687\,899 & 747\,732 & 0 \\
+$[2.88, 2.9]$ & 0.683 & 61\,280\,040 & 7\,133\,220 & 68\,413\,259 & 684\,979 & 0 \\
+$[2.9, 2.95]$ & 0.658 & 83\,114\,662 & 8\,743\,562 & 91\,858\,223 & 628\,792 & 0 \\
+$[2.95, 3]$ & 0.601 & 72\,817\,882 & 5\,289\,234 & 78\,107\,115 & 456\,673 & 0 \\
+$[3, 3.1]$ & 0.55 & 53\,514\,208 & 4\,802\,908 & 58\,317\,115 & 404\,552 & 0 \\
+$[3.1, 3.2]$ & 0.44 & 105\,091\,852 & 8\,016\,130 & 113\,107\,981 & 320\,411 & 0 \\
+$[3.2, 3.4]$ & 0.35 & 102\,431\,272 & 7\,257\,294 & 109\,688\,565 & 320\,411 & 0 \\
+$[3.4, 3.6]$ & 0.20 & 137\,475\,686 & 10\,105\,262 & 147\,580\,947 & 320\,171 & 0 \\
+$[3.6, 3.8]$ & 0.095 & 161\,658\,888 & 5\,956\,338 & 167\,615\,225 & 320\,163 & 0 \\
+$[3.8, 4]$ & 0.035 & 61\,234\,542 & 2\,380\,942 & 63\,615\,483 & 320\,163 & 0 \\
+\midrule
+total & & & & & 7\,153\,091 & 32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Lean version and the compressed plan}\label{sec:lean9}
+\texttt{ChordGen.lean} generates the systems in Lean, row by row in the order of \texttt{chord\_exact.py}. Their meaning is proved for a nondegenerate configuration: \lean{Chord.base_holds} ((R1) to (R4) hold at the true point, given the bin of $\Lambda$, the bound on $\beta$, $\kappa_1\ge9/100$, Gołąb and the rotation), \lean{struct_holds} (the structure with the true side, $r$ and $m$ exists and its rows hold), \lean{unserved_pattern} (Lemma~\ref{lem:unserved}) and \lean{level2_holds} (the true cyclic order of the $18$ points and the level-2 rows). A path that follows the true choices is called good; at every good node some option holds at the true point (\lean{good_step}), so an accepted plan is a contradiction (\lean{refute_of_canon}, \lean{refute_planHS}). Soundness does not depend on any Python program: the row-by-row identity with \texttt{chord\_exact.py} only shows that the written and the Lean proof examine the same systems.
+
+The Lean plan is not the written search. It uses
+\begin{itemize}
+\item one merged bin $\Lambda\in[2.8284,4]$ with $\beta\le0.747$ and $\kappa_1\ge0.09$ (Lean parameters $\langle9,\allowbreak900,\allowbreak7470,\allowbreak28284,\allowbreak40000\rangle$);
+\item the reflection row $g_1\ge g_8$ added to the $2832$ base rows ($2833$ rows, \lean{baseAll_eq}). Reversing the orientation of the parametrization and relabelling keeps $g_0$ a largest gap and exchanges $g_1$ and $g_8$, so one of the two labellings has $g_1\ge g_8$; \lean{FreezeTag.exists_config_refl} (\texttt{Main.lean}) chooses it;
+\item a free order of case splits: at each node a hint $16i+\mathrm{code}$ picks the next decision (code $0$: the number of points at counterclockwise offset below $L$ from $p_i$; $1$: the structure of $p_i$; $2$: its walker index $w$; $3+p$: the split $k_0$ of the $p$-th $j$), checked by a path-dependent, sparse-row checker with soundness proofs (\lean{runH_sound} and the sparse versions);
+\item tables of rows stored as literals and proved equal to the generator by \texttt{decide +kernel} (\texttt{ChordTabEq*}), because rebuilding the base rows at every node costs the kernel about $30$ s per node, and generating the base in every node used $23$ GB.
+\end{itemize}
+The plan has $2918$ certificates in $24$ files (\texttt{C9F0} to \texttt{C9F23}) and a cover of $388$ leaf theorems (\texttt{C9Cov0} to \texttt{C9Cov48}) and $97$ assembly theorems (\texttt{C9CovTop}), checked with fuel $120$ (\lean{E9All_ok}, \lean{E9_cover}). Against the $6\,715\,993$ certificate prunings of the uncompressed $12$-bin search, the Lean plan needs $2918$ certificates. It was found by a tree search with a free split order, \texttt{lean/tools/chord\_tree.py} in \paperRepo, and converted by \texttt{lean/tools/conv9.py}; neither program is trusted. \lean{Chord.nine_of_plan} concludes that a nondegenerate nine-point configuration with $g_0$ largest and $g_1\ge g_8$ has a point with both sides served.
+
+\section{Degenerate sets and the assembly}\label{sec:assembly}
+
+\begin{lemma}[limit argument]\label{lem:limit}
+Let $n\ge1$. If every nondegenerate $n$-point subset of $\bd$ has a schedule with makespan at most $1+\Lambda$, then so does every $n$-point subset of $\bd$.
+\end{lemma}
+\begin{proof}
+Nondegenerate means that for every parametrization no arc between two points has length $\Lambda$, $L$ or $2L-\Lambda$ (\lean{NondegSet}); these conditions fail only on finitely many hyperplanes in arc coordinates. Let $|P|=n$. For each $k\ge1$ move every point of $P$ by at most $\delta=1/(k+1)$ to a nondegenerate set (\lean{exists_nondeg_perturb}), take its schedule and relabel it back to $P$; each relabelled point changes the time by at most $2\delta$ (\lean{WTree.span_relabel_le}), so the relabelled tree has makespan at most $1+\Lambda+2n/(k+1)$. The trees whose points are exactly those of $P$ and whose point list has length at most $n$ form a finite set (\lean{finite_trees}); one of minimal makespan has makespan at most $1+\Lambda+2n/(k+1)$ for every $k$, hence at most $1+\Lambda$. A list of length at most $n$ that contains all $n$ points of $P$ has no repetition (\lean{nodup_of_mem_iff_length_le}).
+\end{proof}
+The Lean proof is \lean{schedule_of_nondeg} (\texttt{ChordLimit.lean}). It takes the minimum over a finite set of trees; the file docstring describes an equivalent subsequence argument.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+If $|P|\le2$: the empty tree, one point at time $1$, or the chain $a,b$ with time $1+\|b-a\|\le3\le1+\Lambda$ (\lean{le_two_nodup}). If $3\le|P|\le8$: by Lemma~\ref{lem:limit} we may assume $P$ nondegenerate; label $P$ so that $g_0$ is a largest gap, apply Proposition~\ref{prop:arcs} and Lemma~W4, and obtain \texttt{Nodup} from nondegeneracy (\lean{nondeg_schedule_of_refute}, \lean{nodup_sides}). If $|P|=9$: the same with Section~\ref{sec:lean9} (\lean{nine_nondeg_schedule}). The input $\kappa_1\ge0$ for $n\le8$ is Proposition~G with margin $0$. The cases $n=3$, $4$, $5$ are covered by the arc search; BCGH Theorem~3 is not used.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:convex}, sketch]
+The argument is in \texttt{written/proofs/projection.md} of \paperRepo{}; it is written, checked numerically and reviewed in three passes, and not formalized. For $|P|=1$, $\OPT(P)\le1$. Let $P\subset K$ be in strictly convex position (every point a vertex of $\conv P$ with angle less than $\pi$) and $|P|\ge2$. For $p\in P$ the cone spanned by the vectors $p-q$, $q\in P\setminus\{p\}$, has angle less than $\pi$, and the monotonicity of outer normals along $\bd$ gives a direction $d_p$ that makes a nonnegative inner product (in the coordinates of $e$) with every outer normal of $K$ at a boundary point in a direction of that cone. Move $p$ along $d_p$ to $\psi p\in\bd$. For $p\ne q$ and an outer normal $\nu$ at the direction of $p-q$, $-\nu$ is one at the direction of $q-p$, so $\langle\nu,\psi p-\psi q\rangle\ge\langle\nu,p-q\rangle$, and the supporting line with normal $\nu$ gives $\|\psi p-\psi q\|\ge\|p-q\|$. As also $\|\psi p\|=1\ge\|p\|$ and $\psi$ is injective, a schedule for $\psi P$ gives one for $P$ with no larger makespan, so $\OPT(P)\le\OPT(\psi P)\le1+\Lambda$ by Theorem~\ref{thm:main}. A set in weakly convex position is a limit of sets in strictly convex position inside $K$ (scale by $1-\eps$, then move the points inside each edge of the hull onto a slightly bulging arc), and $\OPT$ is continuous in the points.
+\end{proof}
+
+\section{The formalization}\label{sec:formal}
+
+\subsection{Layout and size}
+The Lean sources are in the directory \texttt{lean/} of \paperRepo{} (a Lake project with root \gateRoot{}). There are \nLeanFiles{} files in \texttt{FreezeTag/} with \leanSizeMB{}~MB of Lean, \nClosure{} of them in the import closure of \gateRoot{}; the \nOutside{} files outside it are dump programs that print search problems and tables. There are \nDecideKernel{} occurrences of \texttt{decide +kernel}. Figure~\ref{fig:trust} shows how the parts depend on each other and how far each is trusted.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95, every node/.style={transform shape}]
+\tikzset{box/.style={minimum height=1.1cm}}
+\node[geo=3.1cm, box] (circ) at (0,0) {\textbf{Circle geometry}\\ Facts H, M, Mon; Lemma FM;\\ diagonals, (R4); $2\le\Lambda\le L$};
+\node[trusted=3.1cm, box] (trust) at (4.3,0) {\textbf{Trusted}\\ Lean kernel, Mathlib;\\ \texttt{WTree}, \texttt{span}, \texttt{bigLambda};\\ the statement};
+\node[untr=3.1cm, box] (gen) at (10.6,0) {\textbf{Untrusted generators}\\ Python searches, HiGHS,\\ \texttt{chord\_tree.py}, \texttt{lean/tools}};
+\node[geo=3.1cm, box] (three) at (0,-2.1) {\textbf{Three facts}\\ $J\ge\sqrt2$; $6\le2L\le8$;\\ Fact 1 (Crofton argument)};
+\node[comp=3.1cm, box] (boxes) at (4.3,-2.1) {\textbf{Polynomial boxes}\\ 14 statements,\\ \texttt{decide +kernel}};
+\node[comp=3.1cm, box] (arcplan) at (8.6,-2.1) {\textbf{Arc plans}, $3\le n\le8$\\ LinCheck,\\ \texttt{decide +kernel}};
+\node[comp=3.1cm, box] (nineplan) at (12.9,-2.1) {\textbf{Nine-point plan}\\ 2918 certificates, cover;\\ tables $=$ generator};
+\node[geo=3.1cm, box] (octa) at (0,-4.3) {\textbf{Prop.\ G, Lemma B}\\ octagon reduction};
+\node[geo=3.1cm, box] (w4) at (10.2,-4.3) {\textbf{Lemma W4}\\ served sides give a tree};
+\node[geo=3.1cm, box] (arcmain) at (6.4,-6.3) {\textbf{Arc semantics}\\ W2a, W3a $\Rightarrow$ W4;\\ a point is served, $n\le8$};
+\node[geo=3.1cm, box] (chordmain) at (12.9,-6.3) {\textbf{Chord semantics}\\ (R1)-(R6), unserved sides;\\ a point is served, $n=9$};
+\node[geo=3.1cm, box] (limit) at (0,-8.6) {\textbf{Limit argument}\\ nondegenerate sets suffice};
+\node[geo=3.1cm, box, very thick] (main) at (6.4,-8.6) {\textbf{Theorem~\ref{thm:main}}\\ \texttt{boundary\_form\_le\_nine}};
+\node[writ=3.1cm, box] (cor) at (12.9,-8.6) {\textbf{Corollary~\ref{cor:convex}}\\ convex position,\\ written only};
+\draw[dep] (circ) to (three);
+\draw[dep] (three) to node[lab, left] {Fact 1, $J\ge\sqrt2$} (octa);
+\draw[dep] (boxes.south west) to (octa.north east);
+\draw[dep, rounded corners=4pt] (three.south east) to (2.0,-3.2) to node[lab, pos=0.45, above] {Gołąb, $J\ge\sqrt2$} (12.4,-3.2) to (12.4,0 |- chordmain.north);
+\draw[dep, rounded corners=4pt] (5.6,-3.2) to (5.6,0 |- arcmain.north);
+\fill (5.6,-3.2) circle (1.2pt);
+\draw[dep] (octa.east) to node[lab, pos=0.45, above right] {$\kappa_1\ge0$} (arcmain.west);
+\draw[dep, rounded corners=4pt] (octa.south) to (0,-7.4) to node[lab, pos=0.25, above] {$\kappa_1>0.09$, $\beta\le0.747$} (12.0,-7.4) to (12.0,0 |- chordmain.south);
+\draw[dep] (arcplan.south) to (arcmain.north east);
+\draw[dep] (w4.south west) to (arcmain.east);
+\draw[dep] (w4.south east) to (chordmain.north west);
+\draw[dep] ($(nineplan.south)+(0.8,0)$) to ($(chordmain.north)+(0.8,0)$);
+\draw[dep] (arcmain) to (main);
+\draw[dep] (chordmain.south west) to (main.north east);
+\draw[dep] (limit) to (main);
+\draw[dep, dotted] (main.east) to (cor.west);
+\draw[dep, dashed] (gen.south west) to node[lab, pos=0.45, left] {proposes} (arcplan.north);
+\draw[dep, dashed] (gen.south east) to (nineplan.north);
+\draw[dep, dashed] (gen.west) to (boxes.north east);
+\end{tikzpicture}
+\caption{Dependencies and trust. Light blue: geometry, ordinary Lean proofs checked by the kernel. Orange: kernel computation, certificate data accepted by checkers evaluated with \texttt{decide +kernel}, whose soundness is proved in Lean. Double frame: the trusted base. Dashed: programs that only propose certificates, plans and search trees; nothing depends on their correctness. Dotted: a written argument outside the Lean theorem. Arrows show the main uses; the circle geometry is used by every geometric node, and the edge labels name the inequalities passed on.}\label{fig:trust}
+\end{figure}
+
+\subsection{Trusted base}
+To accept Theorem~\ref{thm:main} from the Lean proof one has to trust the Lean kernel, the Mathlib definitions that occur in the statement (normed spaces, \texttt{Module.finrank}, \texttt{Finset}, \texttt{List.Nodup}, the supremum \texttt{sSup}), the four definitions of \texttt{Defs.lean} that occur in it (\lean{bigLambda}, \lean{WTree}, \lean{WTree.points}, \lean{WTree.span}), and that the statement says what Theorem~\ref{thm:main} says.
+Since \lean{boundary_form_le_nine} has no hypotheses beyond the dimension, the definitions \lean{perimeter}, \lean{circlePt}, \lean{jamesConst} and \lean{Fact1} do not belong to the trusted base; they are internal to the proof.
+Not trusted: every external program (the Python searches, the LP solver, the C programs of the written proof, \texttt{chord\_tree.py} and the conversion scripts in \texttt{lean/tools}). They only propose certificates, trees and tables, and the kernel checks what they produce.
+
+\subsection{Gates}
+A formal result in this project must pass six gates (Table~\ref{tab:gates}). They concern \gateTheorem{} and the import closure of \gateRoot{}, \nClosure{} modules: the \nOldModules{} modules of the closure of \texttt{FreezeTag.Main} and the six modules added for the three facts and the final assembly (\texttt{GaoLau}, \texttt{Golab}, \texttt{Fact1Seq}, \texttt{Fact1Proof}, \texttt{MainFact1}, \texttt{MainFull}). Appendix~\ref{app:repro} lists the evidence files.
+
+\emph{Gate 1.} \texttt{lake build FreezeTag.MainFull} passes. On 30 November 2026 the six new modules were rebuilt from scratch, in $1.9$ to $2.9$~s each and $10.01$~s of wall time in all; the \nOldModules{} older modules had been built earlier, and their compiled files (oleans) were reused.
+
+\emph{Gate 2.} A keyword scan of the \nLeanFiles{} files finds none of the words listed in Table~\ref{tab:gates}. So the sources contain no \texttt{sorry}, no axiom of their own, no \texttt{native\_decide} or other escape hatch, and no hand-written instance, notation or macro that could change the meaning of the statement. The clauses \texttt{deriving DecidableEq, Repr} and \texttt{deriving Repr} in \texttt{PropGCore}, \texttt{LinCore}, \texttt{LinCoreH}, \texttt{LinSparse}, \texttt{ChordGen} and \texttt{ArcGen} generate instances; these are elaborated by Lean and checked by the kernel like every other declaration.
+
+\emph{Gate 3.} \texttt{\#print axioms} prints \texttt{[propext, Classical.choice, Quot.sound]} for \lean{boundary_form_le_nine} and for the three facts: \lean{jamesConst_ge_sqrt_two}, \lean{perimeter_ge_six} with \lean{perimeter_le_eight}, and \lean{fact1_of_finrank}.
+
+\emph{Gate 4.} \texttt{lake env leanchecker} replays each of the \nClosure{} modules in the kernel with an independent checker, so the accepted proof does not depend on the elaborator. The \nOldModules{} older modules were replayed on 30 November 2026 in \checkerSeconds{}~s (\checkerMinutes{} min) with \checkerProcs{} processes; the same run also replayed the dump program \texttt{ChordDump3} and could not replay the other four dump programs, which have no oleans and lie outside the closure. The six new modules were replayed separately, each with exit code $0$ in $4.6$ to $4.7$~s.
+
+\emph{Gate 5.} The statement audit of Section~\ref{sec:audit}. Before it, a second reader (Claude Fable 5.2) judged the earlier statement \lean{boundary_form_le_nine_formal} faithful; the final statement differs from it only by dropping its three hypotheses (Appendix~\ref{app:lean}).
+
+\emph{Gate 6.} \texttt{lake comparator} with \texttt{comparator.json} compares two files in a bubblewrap sandbox. \texttt{Challenge.lean} imports only Mathlib, repeats the definitions of \texttt{Defs.lean} verbatim and states \gateTheorem{} with \texttt{sorry}; \texttt{Solution.lean} imports \gateRoot{}. The comparator checks that the theorem proved in \texttt{Solution.lean} has exactly the statement of \texttt{Challenge.lean}, that its proof uses no axioms beyond the three above, and that both Lean's kernel and the independent kernel nanoda accept it. So a reader who trusts these tools needs to read only \texttt{Challenge.lean} to know what is proved. On 30 November 2026 the verdict was \emph{accepted}, with every stage passing, in $11640.52$~s of wall time on the sources of Gate~1.
+
+All kernel computations use \texttt{decide +kernel} and never \texttt{native\_decide}, so no compiled code is trusted.
+
+\begin{table}[t]
+\centering\small
+\caption{The six gates for \texttt{boundary\_form\_le\_nine}.}\label{tab:gates}
+\begin{tabular}{@{}p{0.04\linewidth}p{0.5\linewidth}p{0.38\linewidth}@{}}
+\toprule
+& Gate & Result \\
+\midrule
+1 & \texttt{lake build FreezeTag.MainFull} & passes; the six new modules rebuilt from scratch ($10.01$~s), \nOldModules{} reused \\
+2 & keyword scan of the \nLeanFiles{} files for \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{native\_decide}, \texttt{implemented\_by}, \texttt{extern}, \texttt{opaque}, \texttt{unsafe}, \texttt{instance}, \texttt{notation}, \texttt{macro} & no match \\
+3 & \texttt{\#print axioms} of \lean{boundary_form_le_nine} and of the three facts & \texttt{[propext, Classical.choice, Quot.sound]} \\
+4 & \texttt{lake env leanchecker} (kernel replay) on each of the \nClosure{} modules of the closure & exit 0 for all; \nOldModules{} in \checkerSeconds{}~s with \checkerProcs{} processes, $6$ in $4.6$ to $4.7$~s each \\
+5 & statement audit (Section~\ref{sec:audit}) & referee verdict PASS \\
+6 & \texttt{lake comparator}: \texttt{Challenge.lean} against \texttt{Solution.lean}, permitted axioms, Lean's kernel and nanoda & accepted, every stage passing, $11640.52$~s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The repeated-point trap}\label{sec:nodup}
+The first version of the Lean conclusion did not require that the point list has no repetition (\texttt{T.points.Nodup}). By Remark~\ref{rem:nodup}, that statement is trivial: a repeated vertex clones robots at no cost. The defect was found while the statement was prepared for the second reader. The fix is \texttt{Nodup} in the conclusion: for $n\le8$ the assembly now goes through the limit argument and the served-point lemma as for $n=9$; \lean{nodup_sides} uses nondegeneracy; and \lean{schedule_of_nondeg} keeps \texttt{Nodup} by taking a tree with at most $n$ vertices. The earlier theorems without \texttt{Nodup} remain in \texttt{ArcMain.lean} but are not used. The lesson for faithfulness checks is to ask whether the model admits free resources.
+
+\subsection{Engineering notes}
+With data as lists, a kernel check of one certificate costs about $28$ ms ($n=6$). A single \texttt{simp} over hundreds of chunks fails on recursion depth, while a \texttt{refine} chain per chunk passes in $2$ s; hence the chunked files. The nine-point tables are literals proved equal to the generator, because generating the base rows at each node is too slow for the kernel (above). Heavy modules were built one at a time on a machine with \buildMachineGB{}~GB of memory, each in a memory-limited scope of \buildCapGB{}~GB, and the kernel replay ran \checkerProcs{} processes capped at \checkerCapGB{}~GB each; building several certificate files in parallel can run out of memory.
+
+\subsection{Written proof and Lean proof}
+Table~\ref{tab:diff} lists where the Lean proof differs from the written notes. The written parts reviewed by AI reviewers are not needed for the formal result.
+
+\begin{table}[t]
+\centering\small
+\caption{Written proof and Lean proof.}\label{tab:diff}
+\footnotesize
+\begin{tabular}{@{}p{0.2\linewidth}p{0.36\linewidth}p{0.36\linewidth}@{}}
+\toprule
+Point & Written notes & Lean \\
+\midrule
+$n\le8$ & BCGH for $n\le4$; window graph for $n=5$; W2a for $n=6$; w3a for $n=7,8$ & $|P|\le2$ direct; arc search with rule w3a for $3\le n\le8$ \\
+Prop.~G, Lemma~B & interval branch and bound in C on $(A,B,\alpha,\beta')$ & polynomial boxes in $(\sigma,A,s_a,s_b)$, 14 statements \\
+$n=9$ & 12 bins, points in order, $7\,153\,091$ LPs & one bin, $\beta\le0.747$, row $g_1\ge g_8$, free split order, 2918 certificates \\
+$\Lambda\le L$ & BCGH Fact 1 on a parallelogram & Fact M only \\
+Three facts & cited & proved (Section~\ref{sec:facts}) \\
+Degenerate sets & continuity, for $n=9$ & \lean{schedule_of_nondeg} for $3\le n\le9$ \\
+Repeated visits & implicit & \texttt{Nodup} in the conclusion \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Independent checks}\label{sec:checks}
+
+\subsection{An exact check of the statement}\label{sec:verify}
+The program \texttt{verify.py} in the root of \paperRepo{} checks the boundary form numerically on random instances, independently of the Lean proof and its certificates. It uses polygonal norms $\eta(x)=\max_i|a_i\cdot x|$ with integer vectors $a_i$, for which every quantity is rational and is computed exactly in fractions: $\OPT(P)$ by dynamic programming over subsets (one robot leaving a point wakes a set, two robots at a point split a set), $\Lambda$ as the maximum of $\eta(u+v)+\eta(u-v)$ over pairs of vertices of the unit polygon (enough, since the function is convex), and the perimeter of the unit circle, checked to lie in $[6,8]$. It first recomputes two tight examples: the six vertices of the hexagonal unit disk ($\OPT=4=1+\Lambda$) and the four vertices of the $\ell_1$ unit disk ($\OPT=5=1+\Lambda$). Then, with seed $2026$, it draws $20$ random norms for each set size $n=1,\dots,9$ ($180$ norms) and runs a local search for a bad set of distinct rational points of the unit circle: one point at a time moves to a nearby rational direction, and the move is kept when the slack $1+\Lambda-\OPT$ does not grow. Every visited set is checked. The run visited $54\,131$ point sets, found no violation of $\OPT\le1+\Lambda$ and no norm outside $6\le2L\le8$; per set size $n=1,\dots,9$ it visited $6020$, $6020$, $6017$, $6014$, $6017$, $6014$, $6011$, $6007$, $6011$ sets, with smallest slacks $3.298077$, $1.047619$, $1.193548$, $0$, $0.504190$, $0.294875$, $0.898148$, $0.666667$, $0.855258$; at $n=4$ one norm reached slack $0$, a tie, and no other norm did. This is evidence and a check of the statement, not part of the proof.
+
+\subsection{Statement audit}\label{sec:audit}
+Gate~5 is an audit of the Lean statement by a model of another family (GPT-6.2 Astra, OpenAI). One run translates the Lean statement back into mathematics blind: it sees the statement and \texttt{Defs.lean} with all comments and docstrings removed, which holds the four definitions of the statement and three others (\lean{jamesConst}, \lean{circlePt}, \lean{perimeter}), and, apart from the identifiers (the namespace \texttt{FreezeTag} and the theorem name), nothing about the source. A separate run, the referee, is given the text of BCGH, \texttt{Defs.lean} with its docstrings, the Lean statement, the blind translation and a prose statement of the claimed result (every set of at most nine points on the unit circle of a norm $\eta$ on $\R^2$ is woken by a wake-up tree of makespan at most $1+\Lambda(\eta)$), and compares them. The blind translation matches the statement: it notes that membership together with \texttt{Nodup} forces each point of $P$ to occur exactly once, that $\Lambda$ is finite and at most $4$, and that only \texttt{nil} qualifies for $P=\varnothing$. The referee's verdict is PASS. It checks that the spaces are exactly the normed planes up to linear isometry, that \lean{bigLambda} is the constant of BCGH, that a \lean{WTree} with the origin adjoined as parent of the root is a wake-up tree of BCGH with the same makespan and conversely, that membership and \texttt{Nodup} exclude phantom robots and skipped points, the cases $|P|\le2$, and that distinct positions lose nothing for this upper bound, since co-located robots can be attached by edges of length $0$. Its caveats are those of Section~\ref{sec:limits}: the result is the upper bound for at most nine points on the circle only, with no reduction from the disk to its boundary, and the verdict concerns the statement, not the proof. The full transcript is in \texttt{verification.txt} of \paperRepo.
+
+\section{Limitations and open problems}\label{sec:limits}
+
+\emph{Status of each part.}
+Theorem~\ref{thm:main}: formal (Lean kernel with Mathlib, and the kernel nanoda through the comparator of Gate~6), with no hypotheses.
+Corollary~\ref{cor:convex}: written, through the projection argument, which was checked numerically and in three review passes, and is not formalized. The written proofs of the propositions for $n=5$ to $9$ and of Proposition~G and Lemma~B: written, with their finite parts exact (rational certificates) or certified (interval arithmetic); they are not needed for the formal result. Claim W4 for $n\ge10$ (below): numerical only.
+
+\emph{Not claimed.} Not Conjecture~6: the lower bound $\gamma\ge1+\Lambda$ is BCGH Theorem~3 and is not reproved, and the upper bound is proved only on the unit circle and only for $|P|\le9$. Not interior points: sets with points inside $K$ are not covered; sets in convex position reduce to the boundary only by the written projection argument, and other sets are not covered. Not general $n$.
+
+\emph{Ten points and more.} For general norms the boundary form with ten or more points is open; for $\ell_2$, Theorem~2 of \cite{Bonichon2024EuclideanFreezeTag} states it, for sets in convex position, with a sketched proof. For general norms it suffices to show that for every $P\subset\bd$ with $|P|\ge10$ some point has both sides served in the sense of Lemma~W4 (Claim W4). This is sufficient, not necessary. Searches for the true W4 margin over several fixed norms and jointly over points and polygonal norms found no negative value; the smallest were $+0.090$ (regular octagon, $n=12$) and $+0.089$ (joint search, $n=12$, at an irregular octagon with $L=3.3137$, $\Lambda=2.8326$). The analogous claim for the weaker Lemma~W3 (Section~\ref{sec:schedules}) is numerically tight on the octagon circle, with true margins $+1.4\cdot10^{-8}$ at $n=17$ and $+1.6\cdot10^{-8}$ at $n=20$, where W4 still has margin $+0.329$ at the $n=17$ set. These are non-exhaustive searches. The chord search of Section~\ref{sec:nine} has not been run for $n\ge10$, and its cost is not estimated.
+
+\emph{Review.} A second reader (Claude Fable 5.2) judged the earlier Lean statement \lean{boundary_form_le_nine_formal} faithful, and the final statement drops its three hypotheses; the statement audit of Section~\ref{sec:audit} is a check by a model of another family. No human referee has checked the statement. The written arguments were reviewed by an AI reviewer. We invite independent checking; Appendix~\ref{app:repro} lists the steps.
+
+\emph{Open problems.} (1) Settle the boundary form for general norms and $n\ge10$: prove Claim W4, or find the right sufficient condition. (2) Does the regular octagon maximize $\beta$ and minimize $\kappa_1$ over all norms? (3) Extend the boundary form to sets that are not in convex position; for $\ell_2$ this is the conjecture of Alipour et al.\ that the worst case lies on the boundary \cite{Alipour2026GeometricFreezeTag}. (4) BCGH ask to prove or disprove that the wake-up ratio is $1+2\sqrt2$ for $\ell_2$ and $4$ for the regular hexagonal norm.
+
+\section*{Acknowledgements}
+The proof search, the formalization and the text of this paper were done by Claude Opus 5.5 (Anthropic). The written arguments and the Lean statement were reviewed by Claude Fable 5.2. The audit of the Lean statement was done by GPT-6.2 Astra (OpenAI).
+
+{\footnotesize
+\begin{thebibliography}{99}
+
+\bibitem{Alipour2025ImprovedEuclidean}
+S.~Alipour, A.~Ahadi and K.~Baghestani, \emph{Improved wake-up time for Euclidean freeze-tag problem}, preprint, 2025, CCCG 2025, pp.~331-339. \url{https://arxiv.org/abs/2507.16269}
+
+\bibitem{Alipour2026GeometricFreezeTag}
+S.~Alipour, A.~Ahadi, K.~Baghestani, S.~Sahraei and M.~Mirzaei, \emph{Geometric freeze-tag problem}, Autonomous Agents and Multi-Agent Systems \textbf{40} (2026), no.~1, article 11. \url{https://doi.org/10.1007/s10458-026-09738-8}, \url{https://arxiv.org/abs/2412.19706}
+
+\bibitem{Arkin2002FreezeTag}
+E.~M. Arkin, M.~A. Bender, S.~P. Fekete, J.~S.~B. Mitchell and M.~Skutella, \emph{The freeze-tag problem: how to wake up a swarm of robots}, Proceedings of the 13th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA), SIAM, 2002, pp.~568-577. \url{https://zbmath.org/2119712}
+
+\bibitem{Arkin2006FreezeTag}
+E.~M. Arkin, M.~A. Bender, S.~P. Fekete, J.~S.~B. Mitchell and M.~Skutella, \emph{The freeze-tag problem: how to wake up a swarm of robots}, Algorithmica \textbf{46} (2006), no.~2, 193-221. \url{https://doi.org/10.1007/s00453-006-1206-1}
+
+\bibitem{Arkin2003ImprovedFreezeTag}
+E.~M. Arkin, M.~A. Bender and D.~Ge, \emph{Improved approximation algorithms for the freeze-tag problem}, Proceedings of the 15th Annual ACM Symposium on Parallel Algorithms and Architectures (SPAA), ACM, 2003, pp.~295-303. \url{https://doi.org/10.1145/777412.777465}
+
+\bibitem{Auerbach1934Groupes}
+H.~Auerbach, \emph{Sur les groupes linéaires bornés (III)}, Studia Mathematica \textbf{5} (1934), 43-49. \url{https://doi.org/10.4064/sm-5-1-43-49}
+
+\bibitem{Bonichon2024FreezeTagL1}
+N.~Bonichon, A.~Casteigts, C.~Gavoille and N.~Hanusse, \emph{Freeze-tag in $L_1$ has wake-up time five with linear complexity}, 38th International Symposium on Distributed Computing (DISC 2024), LIPIcs, vol.~319, Schloss Dagstuhl, 2024, pp.~9:1-9:16. \url{https://doi.org/10.4230/LIPIcs.DISC.2024.9}; arXiv version (v1, cited for the section and statement numbers): \emph{Freeze-Tag in L1 has Wake-up Time Five}, \url{https://arxiv.org/abs/2402.03258}
+
+\bibitem{Bonichon2024EuclideanFreezeTag}
+N.~Bonichon, C.~Gavoille, N.~Hanusse and S.~Odak, \emph{Euclidean freeze-tag problem on plane}, Proceedings of the 36th Canadian Conference on Computational Geometry (CCCG), 2024, pp.~199-205. \url{https://hal.science/hal-04803161}
+
+\bibitem{Bonichon2026FreezeTagReturn}
+N.~Bonichon, C.~Gavoille, N.~Hanusse, G.~Le Bouder, T.~Marcé and N.~Morawietz, \emph{Freeze-tag with return}, preprint, 2026. \url{https://arxiv.org/abs/2606.21985}
+
+\bibitem{Brunner2020OnlineFreezeTag}
+J.~Brunner and J.~Wellman, \emph{An optimal algorithm for online freeze-tag}, 10th International Conference on Fun with Algorithms (FUN 2021), LIPIcs, vol.~157, Schloss Dagstuhl, 2020, pp.~8:1-8:11. \url{https://doi.org/10.4230/LIPIcs.FUN.2021.8}
+
+\bibitem{deMoura2021Lean4}
+L.~de Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, Automated Deduction - CADE 28, Lecture Notes in Computer Science, vol.~12699, Springer, 2021, pp.~625-635. \url{https://doi.org/10.1007/978-3-030-79876-5_37}
+
+\bibitem{GaoLau1990Spheres}
+J.~Gao and K.-S. Lau, \emph{On the geometry of spheres in normed linear spaces}, Journal of the Australian Mathematical Society, Series A \textbf{48} (1990), no.~1, 101-112. \url{https://doi.org/10.1017/S1446788700035230}
+
+\bibitem{Gavoille2025DistributedFreezeTag}
+C.~Gavoille, N.~Hanusse, G.~Le Bouder and T.~Marcé, \emph{Distributed freeze tag: a sustainable solution to discover and wake-up a robot swarm}, Proceedings of the 44th ACM Symposium on Principles of Distributed Computing (PODC), ACM, 2025, pp.~383-393. \url{https://doi.org/10.1145/3732772.3733538}
+
+\bibitem{Golab1932Minkowski}
+S.~Gołąb, \emph{Quelques problèmes métriques de la géométrie de Minkowski}, Trav. Acad. Mines Cracovie \textbf{6} (1932), 1-79. \url{https://zbmath.org/3008747}
+
+\bibitem{Golab1966Indicatrix}
+S.~Gołąb, \emph{Sur la longueur de l'indicatrice dans la géométrie plane de Minkowski}, Colloquium Mathematicum \textbf{15} (1966), no.~1, 141-144. \url{https://doi.org/10.4064/cm-15-1-141-144}
+
+\bibitem{Hales2017Kepler}
+T.~Hales, M.~Adams, G.~Bauer, T.~D. Dang, J.~Harrison, L.~T. Hoang, C.~Kaliszyk, V.~Magron, S.~McLaughlin, T.~T. Nguyen, Q.~T. Nguyen, T.~Nipkow, S.~Obua, J.~Pleso, J.~Rute, A.~Solovyev, T.~H.~A. Ta, N.~T. Tran, T.~D. Trieu, J.~Urban, K.~Vu and R.~Zumkeller, \emph{A formal proof of the Kepler conjecture}, Forum of Mathematics, Pi \textbf{5} (2017), e2. \url{https://doi.org/10.1017/fmp.2017.1}
+
+\bibitem{Hammar2006OnlineFreezeTag}
+M.~Hammar, B.~J. Nilsson and M.~Persson, \emph{The online freeze-tag problem}, LATIN 2006: Theoretical Informatics, Lecture Notes in Computer Science, vol.~3887, Springer, 2006, pp.~569-579. \url{https://doi.org/10.1007/11682462_53}
+
+\bibitem{James1964UniformlyNonSquare}
+R.~C. James, \emph{Uniformly non-square Banach spaces}, Annals of Mathematics (2) \textbf{80} (1964), no.~3, 542-550. \url{https://doi.org/10.2307/1970663}
+
+\bibitem{Kryvonos2026EightPoints}
+L.~Kryvonos, L.~Liehr and M.~A. Taylor, \emph{Energy minimization for eight points on the sphere}, preprint, 2026. \url{https://arxiv.org/abs/2609.22077}
+
+\bibitem{Martini2001MinkowskiSurveyI}
+H.~Martini, K.~J. Swanepoel and G.~Weiß, \emph{The geometry of Minkowski spaces - a survey. Part I}, Expositiones Mathematicae \textbf{19} (2001), no.~2, 97-142. \url{https://doi.org/10.1016/S0723-0869(01)80025-6}
+
+\bibitem{Martini2004MinkowskiSurveyII}
+H.~Martini and K.~J. Swanepoel, \emph{The geometry of Minkowski spaces - a survey. Part II}, Expositiones Mathematicae \textbf{22} (2004), no.~2, 93-144. \url{https://doi.org/10.1016/S0723-0869(04)80009-4}
+
+\bibitem{Mathlib2020Library}
+The mathlib Community, \emph{The Lean mathematical library}, Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP), ACM, 2020, pp.~367-381. \url{https://doi.org/10.1145/3372885.3373824}, \url{https://arxiv.org/abs/1910.09336}
+
+\bibitem{Moezkarimi2014PTAS}
+Z.~Moezkarimi and A.~Bagheri, \emph{A PTAS for geometric 2-FTP}, Information Processing Letters \textbf{114} (2014), no.~12, 670-675. \url{https://doi.org/10.1016/j.ipl.2014.06.017}
+
+\bibitem{Pedrosa2023NPHard3D}
+L.~L.~C. Pedrosa and L.~de Oliveira Silva, \emph{Freeze-tag is NP-hard in 3D with $L_1$ distance}, Procedia Computer Science \textbf{223} (2023), 360-366. \url{https://doi.org/10.1016/j.procs.2023.08.248}
+
+\bibitem{RajabiAlni2026Polygons}
+F.~Rajabi-Alni, B.~Minaei-Bidgoli and A.~Bagheri, \emph{Approximation algorithms for the freeze tag problem inside polygons}, Transactions on Combinatorics \textbf{15} (2026), no.~2, 137-145. \url{https://doi.org/10.22108/toc.2025.143753.2229}, \url{https://arxiv.org/abs/2411.02882}
+
+\bibitem{Schaffer1967InnerDiameter}
+J.~J. Schäffer, \emph{Inner diameter, perimeter, and girth of spheres}, Mathematische Annalen \textbf{173} (1967), no.~1, 59-82. \url{https://doi.org/10.1007/BF01351519}
+
+\bibitem{Schaffer1976Spheres}
+J.~J. Schäffer, \emph{Geometry of Spheres in Normed Spaces}, Lecture Notes in Pure and Applied Mathematics, vol.~20, Marcel Dekker, New York and Basel, 1976. \url{https://zbmath.org/3536669}
+
+\bibitem{Silva2025StronglyNPHard}
+L.~de Oliveira Silva and L.~L.~C. Pedrosa, \emph{Freeze-tag is strongly NP-hard in 2D with $L_p$ distances}, preprint, 2025. \url{https://arxiv.org/abs/2509.14357}
+
+\bibitem{Subercaseaux2024EmptyHexagon}
+B.~Subercaseaux, W.~Nawrocki, J.~Gallicchio, C.~Codel, M.~Carneiro and M.~J.~H. Heule, \emph{Formal verification of the empty hexagon number}, 15th International Conference on Interactive Theorem Proving (ITP 2024), LIPIcs, vol.~309, Schloss Dagstuhl, 2024, pp.~35:1-35:19. \url{https://doi.org/10.4230/LIPIcs.ITP.2024.35}
+
+\bibitem{Sztainberg2002Heuristics}
+M.~O. Sztainberg, E.~M. Arkin, M.~A. Bender and J.~S.~B. Mitchell, \emph{Analysis of heuristics for the freeze-tag problem}, Algorithm Theory - SWAT 2002, Lecture Notes in Computer Science, vol.~2368, Springer, 2002, pp.~270-279. \url{https://doi.org/10.1007/3-540-45471-3_28}
+
+\bibitem{Sztainberg2004Heuristics}
+M.~O. Sztainberg, E.~M. Arkin, M.~A. Bender and J.~S.~B. Mitchell, \emph{Theoretical and experimental analysis of heuristics for the ``freeze-tag'' robot awakening problem}, IEEE Transactions on Robotics \textbf{20} (2004), no.~4, 691-701. \url{https://doi.org/10.1109/TRO.2004.829439}
+
+\bibitem{Thompson1996Minkowski}
+A.~C. Thompson, \emph{Minkowski Geometry}, Encyclopedia of Mathematics and Its Applications, vol.~63, Cambridge University Press, 1996. \url{https://doi.org/10.1017/CBO9781107325845}
+
+\bibitem{Yazdi2015Approximation}
+E.~N. Yazdi, A.~Bagheri, Z.~Moezkarimi and H.~Keshavarz, \emph{An $O(1)$-approximation algorithm for the 2-dimensional geometric freeze-tag problem}, Information Processing Letters \textbf{115} (2015), no.~6-8, 618-622. \url{https://doi.org/10.1016/j.ipl.2015.02.011}
+
+\end{thebibliography}
+}
+
+\appendix
+
+\section{The Lean statement, definitions and hypotheses}\label{app:lean}
+
+All declarations are in the namespace \texttt{FreezeTag}, with the variable context
+\begin{Verbatim}[fontsize=\small]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+\end{Verbatim}
+The main theorem (\texttt{MainFull.lean}):
+\begin{Verbatim}[fontsize=\small]
+theorem boundary_form_le_nine (hdim : Module.finrank ℝ V = 2) (P : Finset V)
+    (hP : ∀ p ∈ P, ‖p‖ = 1) (hcard : P.card ≤ 9) :
+    ∃ T : WTree V, (∀ p, p ∈ T.points ↔ p ∈ P) ∧ T.points.Nodup ∧
+      T.span 0 ≤ 1 + bigLambda V
+\end{Verbatim}
+The definitions it uses (\texttt{Defs.lean}):
+\begin{Verbatim}[fontsize=\small]
+def bigLambda (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] : ℝ :=
+  sSup {r : ℝ | ∃ u v : V, ‖u‖ ≤ 1 ∧ ‖v‖ ≤ 1 ∧ r = ‖u + v‖ + ‖u - v‖}
+
+inductive WTree (V : Type*) where
+  | nil : WTree V
+  | node : V → WTree V → WTree V → WTree V
+
+def WTree.points : WTree V → List V
+  | .nil => []
+  | .node p l r => p :: (l.points ++ r.points)
+
+def WTree.span : V → WTree V → ℝ
+  | _, .nil => 0
+  | x, .node p l r => ‖p - x‖ + max (WTree.span p l) (WTree.span p r)
+\end{Verbatim}
+
+\emph{Why these match the mathematics.} The set in \lean{bigLambda} is nonempty and bounded above by $4$, so \texttt{sSup} is the supremum $\Lambda$. \lean{WTree} is the binary wake-up tree of Definition~\ref{def:tree}: \texttt{node p l r} sends one robot to \texttt{p}, and the two robots there carry out \texttt{l} and \texttt{r}; \texttt{span 0} is the makespan with the source at the origin. The conclusion says that the point list of \texttt{T} has exactly the elements of \texttt{P}, without repetition, so \texttt{T} is a schedule for $P$ (Remark~\ref{rem:nodup}), and that its makespan is at most $1+\Lambda$. The hypothesis \texttt{hP} puts $P$ on the unit sphere, and \texttt{hdim} makes $V$ a plane.
+
+\emph{Intermediate theorems.} \lean{boundary_form_le_nine_formal} (\texttt{Main.lean}) has the same conclusion and three more hypotheses,
+\begin{Verbatim}[fontsize=\small]
+(hGolab : ∀ e : V ≃ₗ[ℝ] ℂ, 6 ≤ perimeter e ∧ perimeter e ≤ 8)
+(hJames : √2 ≤ jamesConst V) (hF : Fact1 V)
+\end{Verbatim}
+where \texttt{jamesConst V} is the supremum of \texttt{min ‖x + y‖ ‖x - y‖} over unit vectors, \texttt{circlePt e θ} normalizes \texttt{e.symm (Complex.exp (θ * Complex.I))}, \texttt{perimeter e} is \texttt{(eVariationOn (circlePt e) (Icc 0 (2 * π))).toReal}, and
+\begin{Verbatim}[fontsize=\small]
+def Fact1 (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] : Prop :=
+  ∀ (e : V ≃ₗ[ℝ] ℂ) (m : ℕ) (q : Fin (m + 1) → V),
+    Metric.closedBall (0 : V) 1 ⊆ convexHull ℝ (Set.range q) →
+    (∀ i : Fin (m + 1), ∃ f : V →L[ℝ] ℝ, f ≠ 0 ∧ f (q (i + 1)) = f (q i) ∧
+      ∀ j, f (q j) ≤ f (q i)) →
+    perimeter e ≤ ∑ i, ‖q (i + 1) - q i‖
+\end{Verbatim}
+\lean{perimeter} is the variation of the parametrization over one turn, that is $2L$; \lean{Fact1} is the polygon form of Theorem~\ref{thm:fact1} with the extra supporting-edge assumption, and the indices of \texttt{q} are cyclic in \texttt{Fin (m + 1)}. \lean{boundary_form_le_nine_of_fact1} (\texttt{MainFact1.lean}) keeps only \texttt{hF}, discharging \texttt{hGolab} by \lean{perimeter_ge_six} and \lean{perimeter_le_eight} and \texttt{hJames} by \lean{jamesConst_ge_sqrt_two}.
+\lean{boundary_form_le_nine} discharges \texttt{hF} by \lean{fact1_of_finrank} (\texttt{Fact1Proof.lean}).
+
+\emph{Axioms.} The gate run of Table~\ref{tab:gates} printed \texttt{[propext, Classical.choice, Quot.sound]} for \gateTheorem{}, the three standard axioms of Lean and Mathlib.
+
+\section{Reproduction}\label{app:repro}
+
+\emph{Versions.} Lean \leanToolchain{} and Mathlib \leanToolchain{}, pinned in \texttt{lake-manifest.json} at the Mathlib commit
+\begin{center}\mathlibCommit{};\end{center}
+gates 1 to 4 and 6 of Table~\ref{tab:gates} were run on 30 November 2026 on these sources.
+
+\emph{Evidence.} The folder \texttt{evidence/} of \paperRepo{} holds the outputs behind Section~\ref{sec:formal}:
+\begin{itemize}
+\item \texttt{gates\_mainfull\_2026-11-30.txt}, an excerpt of the log of gates 1, 3 and 4 for the six new modules: the build of \gateRoot{} (the six modules rebuilt from scratch, $10.01$~s of wall time), \texttt{\#print axioms} for six theorems, \texttt{leanchecker} on each new module, and the SHA-256 of the final \texttt{MainFull.lean}. After its docstring was rewrapped, \texttt{MainFull} was rebuilt and replayed once more, with the same axioms and exit code $0$; the excerpt records this too;
+\item \texttt{leanchecker\_main\_2026-11-30.log}, the output of \texttt{tools/run\_checker.sh} on the \nOldModules{} older modules (gate 4, \checkerSeconds{}~s);
+\item \texttt{forbidden\_scan.txt}, the keyword scan of the \nLeanFiles{} files (gate 2), the list of \texttt{deriving} clauses and the SHA-256 of the six new files, taken on the final sources;
+\item \texttt{comparator\_report\_2026-11-30.json}, the report of \texttt{lake comparator} (gate 6), and \texttt{comparator\_run\_2026-11-30.txt}, its command, machine, wall time and the SHA-256 of its input files, which equal those of \texttt{lean/};
+\item \texttt{verify\_run.txt}, the output of the run of \texttt{verify.py} in Section~\ref{sec:verify}.
+\end{itemize}
+
+\emph{Lean.} In \texttt{lean/}: \texttt{lake exe cache get}, \texttt{lake build}, and \texttt{lake env lean Axioms.lean}, which prints the axioms of the main theorem, of \lean{boundary_form_le_nine_formal} and of the three facts. For the kernel replay, \texttt{tools/closure.py} lists the import closure and \texttt{tools/run\_checker.sh} runs \texttt{lake env leanchecker} on each module of the list; the script expects the list in \texttt{/tmp/ft\_closure.txt}, paths under \texttt{\textasciitilde/lean-research} and memory-limited \texttt{systemd-run} scopes, so it has to be adapted. After \texttt{lake build}, \texttt{lake comparator --json} runs gate 6; it needs bubblewrap and the \texttt{bin} directory of the Lean toolchain, which contains \texttt{nanoda\_bin}, in \texttt{PATH}. The \nOutside{} dump programs are outside the closure, so \texttt{lake build} does not build them. Build the large certificate modules one at a time (Section~\ref{sec:formal}). The total build time was not recorded.
+
+\emph{Written proof.} The searches of the written proof are in the folder \texttt{written/} of \paperRepo{}, copied unchanged from the research repository \leanRepo{} at tag \texttt{boundary-n9}; they can be rerun without Lean from that folder: \texttt{runs/arc/run.sh} for \texttt{checks/arc\_exact.py} (\nArcPyLines{} lines), \texttt{runs/n9/run.sh} for \texttt{checks/chord\_exact.py} (\nChordPyLines{} lines) over the $12$ bins with \texttt{checks/check\_bins.py}, \texttt{runs/n9/run\_beta.sh} with \texttt{checks/beta\_certify.c} for Lemma~B, and \texttt{runs/g1/run.sh} with \texttt{checks/g1\_certify.c} for Proposition~G (outputs \texttt{runs/g1/g1\_margin0.txt} and \texttt{g1\_margin009.txt}). They use Python~3, NumPy and SciPy (HiGHS); the nine-point runs used Python~3.12 with SciPy 1.13.1 and 1.18.1 on two machines, and nine tasks computed on both gave identical statistics.
+
+\emph{Independent check.} In \paperRepo{} run \texttt{python3 -I verify.py} with the arguments seed, norms per size and search steps per norm; Section~\ref{sec:verify} reports the run \texttt{python3 -I verify.py 2026 20 300} (seed $2026$, $20$ norms per size, $300$ search steps per norm).
+
+\end{document}

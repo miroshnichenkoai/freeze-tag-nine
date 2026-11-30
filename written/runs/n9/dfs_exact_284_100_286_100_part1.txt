@@ -1,0 +1,40 @@
+n 9, g1 >= 9/100, beta <= 733/1000, Lambda in [71/25, 143/50], mode exact, base rows 2832, structures per point 56
+task 0 (side 0, r 0, m 2): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 1 (side 0, r 0, m 3): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 2 (side 0, r 0, m 4): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 6 (side 0, r 0, m 8): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 4 (side 0, r 0, m 6): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 3 (side 0, r 0, m 5): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 5 (side 0, r 0, m 7): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 7 (side 0, r 1, m 2): {'lp': 8, 'pruned': 5, 'kept_uncertified': 0, 'leaves_open': 0}
+task 9 (side 0, r 1, m 4): {'lp': 7172, 'pruned': 6649, 'kept_uncertified': 0, 'leaves_open': 0}
+task 12 (side 0, r 1, m 7): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 10 (side 0, r 1, m 5): {'lp': 7766, 'pruned': 7277, 'kept_uncertified': 0, 'leaves_open': 0}
+task 14 (side 0, r 2, m 3): {'lp': 2360, 'pruned': 2198, 'kept_uncertified': 0, 'leaves_open': 0}
+task 15 (side 0, r 2, m 4): {'lp': 1939, 'pruned': 1817, 'kept_uncertified': 0, 'leaves_open': 0}
+task 8 (side 0, r 1, m 3): {'lp': 14174, 'pruned': 13131, 'kept_uncertified': 0, 'leaves_open': 0}
+task 17 (side 0, r 2, m 6): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 18 (side 0, r 3, m 2): {'lp': 593, 'pruned': 551, 'kept_uncertified': 0, 'leaves_open': 0}
+task 19 (side 0, r 3, m 3): {'lp': 520, 'pruned': 486, 'kept_uncertified': 0, 'leaves_open': 0}
+task 16 (side 0, r 2, m 5): {'lp': 4036, 'pruned': 3842, 'kept_uncertified': 0, 'leaves_open': 0}
+task 21 (side 0, r 3, m 5): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 22 (side 0, r 4, m 2): {'lp': 133, 'pruned': 123, 'kept_uncertified': 0, 'leaves_open': 0}
+task 23 (side 0, r 4, m 3): {'lp': 256, 'pruned': 242, 'kept_uncertified': 0, 'leaves_open': 0}
+task 24 (side 0, r 4, m 4): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 25 (side 0, r 5, m 2): {'lp': 67, 'pruned': 62, 'kept_uncertified': 0, 'leaves_open': 0}
+task 26 (side 0, r 5, m 3): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 27 (side 0, r 6, m 2): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 28 (side 1, r 0, m 2): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 29 (side 1, r 0, m 3): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 30 (side 1, r 0, m 4): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 31 (side 1, r 0, m 5): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 32 (side 1, r 0, m 6): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 33 (side 1, r 0, m 7): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 34 (side 1, r 0, m 8): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 35 (side 1, r 1, m 2): {'lp': 8, 'pruned': 5, 'kept_uncertified': 0, 'leaves_open': 0}
+task 20 (side 0, r 3, m 4): {'lp': 949, 'pruned': 902, 'kept_uncertified': 0, 'leaves_open': 0}
+task 36 (side 1, r 1, m 3): {'lp': 784, 'pruned': 733, 'kept_uncertified': 0, 'leaves_open': 0}
+task 11 (side 0, r 1, m 6): {'lp': 20192, 'pruned': 19221, 'kept_uncertified': 0, 'leaves_open': 0}
+task 13 (side 0, r 2, m 2): {'lp': 16348, 'pruned': 15128, 'kept_uncertified': 0, 'leaves_open': 0, 'level2': 16, 'closed_level2': 16}
+/opt/anaconda3/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

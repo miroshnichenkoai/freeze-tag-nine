@@ -1,0 +1,7 @@
+# python3 -I checks/arc_exact.py w2a 6 9/100 4 4 rotation
+rule w2a, n 6, g1 >= 9/100, beta <= 4, Lambda <= 4, symmetry rotation, 44 bad-side systems per point
+nodes 97, pruned by a rational dual certificate 4172, kept without a certificate 0, leaves 0, counterexamples 0
+real 2.07
+user 5.51
+sys 0.05
+exit 0

@@ -1,0 +1,8 @@
+# python3 -I runs/arc/octagon_n9_true.py
+sum of gaps 6.627416998, 2L of the regular octagon 6.627416998
+direct w3: smallest set margin +0.383754 at rotation 0.08284, largest +0.577359
+direct w4: smallest set margin +0.383754 at rotation 0.08284, largest +0.581376
+direct W2a/W3a schedules with chords: smallest set margin +0.006099 at rotation 0.42457, largest +0.201778
+reflected w3: smallest set margin +0.383754 at rotation 0.36451, largest +0.577359
+reflected w4: smallest set margin +0.383754 at rotation 0.71866, largest +0.581376
+reflected W2a/W3a schedules with chords: smallest set margin +0.006099 at rotation 0.40386, largest +0.201778

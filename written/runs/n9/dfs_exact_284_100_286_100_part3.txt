@@ -1,0 +1,11 @@
+n 9, g1 >= 9/100, beta <= 733/1000, Lambda in [71/25, 143/50], mode exact, base rows 2832, structures per point 56
+task 48 (side 1, r 3, m 4): {'lp': 23656, 'pruned': 21947, 'kept_uncertified': 0, 'leaves_open': 0}
+task 49 (side 1, r 3, m 5): {'lp': 28056, 'pruned': 26145, 'kept_uncertified': 0, 'leaves_open': 0}
+task 52 (side 1, r 4, m 4): {'lp': 19452, 'pruned': 18323, 'kept_uncertified': 0, 'leaves_open': 0}
+task 51 (side 1, r 4, m 3): {'lp': 46350, 'pruned': 43452, 'kept_uncertified': 0, 'leaves_open': 0}
+task 47 (side 1, r 3, m 3): {'lp': 80712, 'pruned': 75422, 'kept_uncertified': 0, 'leaves_open': 0}
+task 54 (side 1, r 5, m 3): {'lp': 30638, 'pruned': 29105, 'kept_uncertified': 0, 'leaves_open': 0}
+task 55 (side 1, r 6, m 2): {'lp': 25849, 'pruned': 24607, 'kept_uncertified': 0, 'leaves_open': 0}
+task 50 (side 1, r 4, m 2): {'lp': 151926, 'pruned': 142405, 'kept_uncertified': 0, 'leaves_open': 0}
+task 53 (side 1, r 5, m 2): {'lp': 116337, 'pruned': 110012, 'kept_uncertified': 0, 'leaves_open': 0}
+done: {'tasks': 9, 'lp': 522976, 'kept_uncertified': 0, 'leaves_open': 0, 'closed_level2': 0} (of 9 tasks)

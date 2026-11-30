@@ -1,0 +1,20 @@
+n 9, g1 >= 9/100, beta <= 733/1000, Lambda in [71/25, 143/50], mode exact, base rows 2832, structures per point 56
+task 37 (side 1, r 1, m 4): {'lp': 16016, 'pruned': 15169, 'kept_uncertified': 0, 'leaves_open': 0}
+task 41 (side 1, r 2, m 2): {'lp': 939, 'pruned': 865, 'kept_uncertified': 0, 'leaves_open': 0}
+task 39 (side 1, r 1, m 6): {'lp': 20512, 'pruned': 19221, 'kept_uncertified': 0, 'leaves_open': 0}
+task 42 (side 1, r 2, m 3): {'lp': 10672, 'pruned': 9932, 'kept_uncertified': 0, 'leaves_open': 0}
+task 44 (side 1, r 2, m 5): {'lp': 13056, 'pruned': 11906, 'kept_uncertified': 0, 'leaves_open': 0}
+task 45 (side 1, r 2, m 6): {'lp': 63961, 'pruned': 59200, 'kept_uncertified': 0, 'leaves_open': 0}
+task 40 (side 1, r 1, m 7): {'lp': 136538, 'pruned': 124825, 'kept_uncertified': 0, 'leaves_open': 0}
+task 46 (side 1, r 3, m 2): {'lp': 21745, 'pruned': 20193, 'kept_uncertified': 0, 'leaves_open': 0}
+task 43 (side 1, r 2, m 4): {'lp': 119697, 'pruned': 112547, 'kept_uncertified': 0, 'leaves_open': 0}
+task 48 (side 1, r 3, m 4): {'lp': 23656, 'pruned': 21947, 'kept_uncertified': 0, 'leaves_open': 0}
+task 49 (side 1, r 3, m 5): {'lp': 28056, 'pruned': 26145, 'kept_uncertified': 0, 'leaves_open': 0}
+task 47 (side 1, r 3, m 3): {'lp': 80712, 'pruned': 75422, 'kept_uncertified': 0, 'leaves_open': 0}
+task 51 (side 1, r 4, m 3): {'lp': 46350, 'pruned': 43452, 'kept_uncertified': 0, 'leaves_open': 0}
+task 52 (side 1, r 4, m 4): {'lp': 19452, 'pruned': 18323, 'kept_uncertified': 0, 'leaves_open': 0}
+task 54 (side 1, r 5, m 3): {'lp': 30638, 'pruned': 29105, 'kept_uncertified': 0, 'leaves_open': 0}
+task 55 (side 1, r 6, m 2): {'lp': 25849, 'pruned': 24607, 'kept_uncertified': 0, 'leaves_open': 0}
+task 38 (side 1, r 1, m 5): {'lp': 308306, 'pruned': 292757, 'kept_uncertified': 0, 'leaves_open': 0}
+/opt/anaconda3/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

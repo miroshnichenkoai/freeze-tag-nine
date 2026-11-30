@@ -1,0 +1,171 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for formalization projects.
+
+version: "v0.4"
+
+project:
+  name: "freeze-tag-nine"
+  description: >-
+    The boundary form of Conjecture 6 of Bonichon, Casteigts, Gavoille and Hanusse for at most nine
+    points: in every 2-dimensional real normed space, one awake robot at the origin can wake any set of
+    at most nine sleeping robots on the unit sphere by time 1 + Lambda, where Lambda is half the
+    perimeter of the largest parallelogram inscribed in the unit ball, with a wake-up tree that visits
+    each point once. The Lean development also proves the three facts of Minkowski geometry it needs:
+    Golab's bounds 6 <= perimeter <= 8, the bound sqrt 2 <= J of Gao and Lau on the James constant, and
+    the monotonicity of the perimeter in polygon form (BCGH Fact 1), the last by a discrete Crofton
+    argument.
+  authors:
+    - "Artem Miroshnichenko"
+    - "Claude Opus 5.5 (Anthropic)"
+  responsible_maintainers:
+    - "Artem Miroshnichenko"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Freeze-Tag in L1 Has Wake-Up Time Five with Linear Complexity"
+    authors: ["Nicolas Bonichon", "Arnaud Casteigts", "Cyril Gavoille", "Nicolas Hanusse"]
+    id: "arXiv:2402.03258; DISC 2024, LIPIcs 319, 9:1-9:16, doi:10.4230/LIPIcs.DISC.2024.9"
+    type: "article"
+    location: "Section 1: wake-up trees and makespan (p. 2), gamma_n, gamma and Lambda (p. 4), Theorem 3 (p. 4), Conjecture 6 (p. 5)"
+    relationship: "other"
+    note: >-
+      Proves a special case of Conjecture 6: the upper bound OPT(P) <= 1 + Lambda for sets P of at most
+      nine points on the unit circle (the boundary form). The conjecture itself, interior points, ten or
+      more points and the lower bound (BCGH Theorem 3) are not addressed.
+    author_endorsement: "not-contacted"
+  - title: "Waking nine robots on the unit circle of a normed plane (this repository, paper/paper.pdf)"
+    authors: ["Artem Miroshnichenko"]
+    type: "original-proof"
+    location: "Theorem 1.1 and Sections 3 to 9"
+    relationship: "formalizes"
+    author_endorsement: "participated"
+  - title: "Quelques problèmes métriques de la géométrie de Minkowski"
+    authors: ["Stanisław Gołąb"]
+    id: "Trav. Acad. Mines Cracovie, Fasc. 6 (1932), 1-79; Zbl 3008747"
+    type: "article"
+    relationship: "independently-proves"
+    note: "Golab's theorem is proved again in Lean (Golab.lean) by an inscribed affine-regular hexagon and a circumscribed Auerbach parallelogram."
+    author_endorsement: "n/a"
+  - title: "On the geometry of spheres in normed linear spaces"
+    authors: ["Ji Gao", "Ka-Sing Lau"]
+    id: "doi:10.1017/S1446788700035230"
+    type: "article"
+    relationship: "independently-proves"
+    note: "The bound sqrt 2 <= J(X) is proved again in Lean for planes (GaoLau.lean)."
+    author_endorsement: "not-contacted"
+
+related_formalizations: []
+
+classification:
+  arxiv: ["math.MG", "cs.CG"]
+  msc2020: ["52A10", "52A40", "46B20", "68V15"]
+
+status:
+  scope: >-
+    Upper bound only, for at most nine points on the unit circle of a normed plane. The reduction from
+    sets in convex position to the boundary (Corollary 1.2 of the paper) is a written argument, not
+    formalized.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "FreezeTag.boundary_form_le_nine"
+      file: "lean/FreezeTag/MainFull.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "lean/comparator.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-5"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Lean 4 and Mathlib on a Linux workstation (32 threads, 30 GB) with the lean-lsp MCP server;
+        exact searches in Python (rational LP certificates, NumPy and SciPy HiGHS) and C; subagents for
+        independent parts. Every finite computation is re-checked in Lean by kernel evaluation
+        (decide +kernel); the search programs are untrusted generators.
+      cost:
+        wall_time: "formalization 29 to 30 November 2026; the searches and the written proof before that"
+        hardware: "one Linux workstation for Lean and the searches, a Windows laptop for part of the searches"
+      prompting_notes: "Problem, goals and acceptance gates set by Artem Miroshnichenko; proof search, Lean code and paper text by the model."
+    - method: "agent"
+      models: ["claude-fable-5-2"]
+      framework: "Claude Code"
+      tool_setup: "Independent review of the written arguments, of the Lean statement and of the paper, repeated until a clean pass."
+    - method: "agent"
+      models: ["gpt-6.2-astra"]
+      framework: "Codex CLI"
+      tool_setup: "Statement audit: a blind back-translation of the Lean statement in a read-only sandbox, then a separate referee run against the text of the source paper (verification.txt)."
+  notes: >-
+    The paper was written with a pipeline adapted from Google's PaperOrchestra (materials, outline,
+    verified literature, section writing, review and refinement). References were checked against
+    arXiv, Crossref, DataCite, zbMATH or HAL.
+
+fidelity:
+  divergences: >-
+    Points of P are distinct positions (a Finset); co-located robots lose nothing for the upper bound,
+    since they can be attached by edges of length zero. A wake-up tree is a binary WTree whose root is
+    the first point woken, with the origin implicit as the parent of the root. Lambda is the supremum
+    formula of BCGH. The conclusion requires that the tree visits every point of P exactly once
+    (membership and List.Nodup); without Nodup the statement would be trivial. Fact 1 is proved in a
+    polygon form; its supporting-edge hypothesis is not used.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Fable 5.2 (written arguments; the Lean statement; the paper, until a clean pass)"
+    - "GPT-6.2 Astra (statement audit, verdict PASS)"
+  notes: "No human referee has checked the proof, the statement or the paper. Kernel checks: lake build, #print axioms, leanchecker on all 765 modules of the closure, and lake comparator with Lean's kernel and nanoda."
+
+alignment:
+  namespace: "FreezeTag"
+  statements:
+    - source: "Paper, Theorem 1.1 (main theorem)"
+      lean: "FreezeTag.boundary_form_le_nine"
+      module: "lean/FreezeTag/MainFull.lean"
+      status: "proved"
+    - source: "Paper, Theorem 4.1 (planar case of Gao and Lau)"
+      lean: "FreezeTag.jamesConst_ge_sqrt_two"
+      module: "lean/FreezeTag/GaoLau.lean"
+      status: "proved"
+    - source: "Paper, Theorem 4.2 (Golab, perimeter >= 6)"
+      lean: "FreezeTag.perimeter_ge_six"
+      module: "lean/FreezeTag/Golab.lean"
+      status: "proved"
+    - source: "Paper, Theorem 4.9 (Golab, perimeter <= 8)"
+      lean: "FreezeTag.perimeter_le_eight"
+      module: "lean/FreezeTag/Golab.lean"
+      status: "proved"
+    - source: "Paper, Theorem 4.3 (Fact 1 in polygon form)"
+      lean: "FreezeTag.fact1_of_finrank"
+      module: "lean/FreezeTag/Fact1Proof.lean"
+      status: "proved"
+    - source: "Paper, Lemma 5.1 (Lemma W4, served sides give a schedule)"
+      lean: "FreezeTag.exists_tree_of_served"
+      module: "lean/FreezeTag/Schedule.lean"
+      status: "proved"
+    - source: "Paper, Proposition 6.1 (Proposition G) and Lemma 6.2 (Lemma B)"
+      lean: "FreezeTag.propG, FreezeTag.lemmaB"
+      module: "lean/FreezeTag/PropGGeom.lean"
+      status: "proved"
+    - source: "Paper, Proposition 7.1 (three to eight points, arc search)"
+      lean: "FreezeTag.served_of_refute"
+      module: "lean/FreezeTag/ArcMain.lean"
+      status: "proved"
+    - source: "Paper, Proposition 8.2 (nine points, chord plan)"
+      lean: "FreezeTag.Chord.nine_of_plan, FreezeTag.nine_nondeg_schedule"
+      module: "lean/FreezeTag/ChordMain.lean, lean/FreezeTag/Main.lean"
+      status: "proved"
+    - source: "Paper, Lemma 9.1 (limit argument for degenerate sets)"
+      lean: "FreezeTag.schedule_of_nondeg"
+      module: "lean/FreezeTag/ChordLimit.lean"
+      status: "proved"
+    - source: "Paper, Corollary 1.2 (sets in weak convex position)"
+      lean: ""
+      module: ""
+      status: "not-formalized"
+      note: "Written argument (written/proofs/projection.md), checked numerically."
+
+acknowledgements: "The written proof in written/ is copied unchanged from the research repository freeze-tag at tag boundary-n9 (commit 4120438). Lean 4, Mathlib, lake comparator and nanoda; Google's PaperOrchestra for the paper pipeline; LuminaBench solved-conjectures for the per-result layout."

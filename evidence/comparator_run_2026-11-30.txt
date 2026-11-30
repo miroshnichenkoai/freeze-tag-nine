@@ -1,0 +1,34 @@
+lake comparator run, 2026-11-30
+Machine: AMD Ryzen 9 8940HX (32 threads), 30 GB RAM, Ubuntu 26.04.
+Lean 4.37.0-rc1 (commit 0b77e12952ad39077d80d8bd6b66d601f225c321), Mathlib commit
+31ce06eaadf4a200c0e1407c5f10953cf606b8f8, bubblewrap 0.11.1. nanoda_bin and leanchecker are the ones shipped in
+the toolchain's bin directory, which was first in PATH.
+
+Command, run in a copy of lean/ with the build products of lake build:
+
+  /usr/bin/time -f "comparator wall %e s, max rss %M KB, exit %x" \
+    systemd-run --user --scope -q -p MemoryMax=20G -p MemorySwapMax=0 --setenv=PATH=$PATH \
+    lake comparator --json > comparator_report.json 2> comparator_stderr.log; \
+  echo EXIT $? >> comparator_stderr.log
+
+Report written 13:11:10 CET, so the run started at 09:57:10 CET (report time minus wall time).
+
+stderr, verbatim:
+comparator wall 11640.52 s, max rss 810676 KB, exit 0
+EXIT 0
+
+Result (comparator_report_2026-11-30.json, verbatim copy of the report): "judgement": "accepted", run in the
+sandbox ("sandboxed": true). Every stage has "judgement": "success": build_challenge, build_solution,
+resolve_dependencies, export_challenge, export_solution, compare_statements, check_axioms, kernel "Lean default"
+and kernel "nanoda". The build of Challenge.lean prints three warnings: the deliberate sorry, a docstring line
+of 101 characters (style linter) and the module-system hint for importing Mathlib. Times of single stages were
+not recorded.
+
+The 777 source files of the copy (*.lean, *.json, *.toml, lean-toolchain) have the same SHA-256 as those in
+lean/ of this repository. Among them:
+6a76f9213c8f804952ec11943b337f4197cf225f813fe1a6a88bd5332e8ed6cd  Challenge.lean
+d6e21d7362d52264286d45aba1b99618aab8e48d083f13bedf8c4d1c0af9fdda  Solution.lean
+01aa2b6b37115731ac051d8fb0df1d4fdf4c165105cb56f254c717a1f3daf497  comparator.json
+0b723aa01ea0eb9c3a2c53820b15385e3a5b4a6be56e63421416a1be2cf4f5f8  FreezeTag/MainFull.lean
+22ff97c19e0ba4901b665a56d12fb1701abbbbd8f945160430d595ad63433acb  lakefile.toml
+e81c62de59b8bb70ee9e0c3ab21e348d69286947d5c416dd19e01e60dc7f9e0e  comparator_report_2026-11-30.json

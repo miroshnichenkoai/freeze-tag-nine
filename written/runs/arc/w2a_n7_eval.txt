@@ -1,0 +1,11 @@
+# python3 -I checks/arc_w2_eval.py 191/200 2609/1000 609/1000 609/1000 2609/1000 609/1000 173/500 609/1000
+n 7, L 4 = 4.000000000, Lambda 3.045000000, beta 0.955000000, g1 0.090000000
+point 0: side +: |A| 1, |C| 2, d 2.609000, W2a -2.173000, W3a two; side -: |A| 3, |C| 0, d 0.609000, W2a S
+point 1: side +: |A| 2, |C| 1, d 0.609000, W2a S; side -: |A| 1, |C| 2, d 2.609000, W2a -1.910000, W3a two
+point 2: side +: |A| 1, |C| 2, d 0.609000, W2a -0.173000, W3a two; side -: |A| 1, |C| 2, d 0.609000, W2a -0.173000, W3a two
+point 3: side +: |A| 1, |C| 2, d 2.609000, W2a -1.910000, W3a two; side -: |A| 2, |C| 1, d 0.609000, W2a S
+point 4: side +: |A| 3, |C| 0, d 0.609000, W2a S; side -: |A| 1, |C| 2, d 2.609000, W2a -2.173000, W3a two
+point 5: side +: |A| 2, |C| 1, d 0.346000, W2a S; side -: |A| 1, |C| 2, d 0.609000, W2a -0.173000, W3a two
+point 6: side +: |A| 1, |C| 2, d 0.609000, W2a -0.173000, W3a two; side -: |A| 2, |C| 1, d 0.346000, W2a S
+W2a: uncovered; W2a or W3a: covered
+smallest distance to a window boundary or of a gap to Lambda: 0.173000; smallest |margin|: 0.173000

@@ -1,0 +1,7 @@
+# python3 -I checks/arc_exact.py w2a 6 0 4 4 none
+rule w2a, n 6, g1 >= 0, beta <= 4, Lambda <= 4, symmetry none, 44 bad-side systems per point
+nodes 565, pruned by a rational dual certificate 24296, kept without a certificate 0, leaves 0, counterexamples 0
+real 11.63
+user 13.06
+sys 2.11
+exit 0

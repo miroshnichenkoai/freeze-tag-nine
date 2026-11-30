@@ -1,0 +1,35 @@
+Excerpt of gates_mainfull_2026-11-30.log (the full log, 66 MB, repeats the notes of all base modules). Lines kept: section headers, the Built lines of the six new modules, the build summary, diagnostics of the new files, #print axioms, leanchecker, hashes.
+== 2026-11-30T09:31:58+01:00 lake build FreezeTag.MainFull (the six new modules rebuilt from scratch)
+⚠ [19809/19820] Built FreezeTag.GaoLau (2.3s)
+⚠ [19811/19820] Built FreezeTag.Fact1Seq (2.3s)
+⚠ [19813/19820] Built FreezeTag.Golab (2.9s)
+⚠ [19815/19820] Built FreezeTag.MainFact1 (1.9s)
+⚠ [19817/19820] Built FreezeTag.Fact1Proof (2.9s)
+⚠ [19819/19820] Built FreezeTag.MainFull (1.9s)
+warning: FreezeTag/MainFull.lean:7:100: This line exceeds the 100 character limit, please shorten it!
+warning: FreezeTag/MainFull.lean:8:100: This line exceeds the 100 character limit, please shorten it!
+warning: FreezeTag/MainFull.lean:10:100: This line exceeds the 100 character limit, please shorten it!
+Build completed successfully (19820 jobs).
+build wall 10.01 s, max rss 4667764 KB, exit 0
+== 2026-11-30T09:32:08+01:00 #print axioms
+'FreezeTag.boundary_form_le_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.boundary_form_le_nine_formal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.fact1_of_finrank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.perimeter_ge_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.perimeter_le_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.jamesConst_ge_sqrt_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+== 2026-11-30T09:32:11+01:00 leanchecker on the six new modules
+ok FreezeTag.GaoLau exit 0 in 4.7 s
+ok FreezeTag.Golab exit 0 in 4.7 s
+ok FreezeTag.Fact1Seq exit 0 in 4.6 s
+ok FreezeTag.Fact1Proof exit 0 in 4.7 s
+ok FreezeTag.MainFact1 exit 0 in 4.6 s
+ok FreezeTag.MainFull exit 0 in 4.7 s
+== 2026-11-30T09:34:00+01:00 MainFull.lean docstring rewrapped to 100 columns; rebuild and recheck MainFull
+⚠ [19819/19820] Built FreezeTag.MainFull (1.0s)
+Build completed successfully (19820 jobs).
+build wall 4.90 s, max rss 4660976 KB, exit 0
+diagnostics in new files: 0
+'FreezeTag.boundary_form_le_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+ok FreezeTag.MainFull exit 0 in 4.7 s
+0b723aa01ea0eb9c3a2c53820b15385e3a5b4a6be56e63421416a1be2cf4f5f8  FreezeTag/MainFull.lean

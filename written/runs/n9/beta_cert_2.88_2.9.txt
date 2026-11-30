@@ -1,0 +1,1 @@
+Lambda in [2.879999999, 2.900000001] (padded), beta <= 0.683: boxes: verified 61280040, infeasible 7133220, split 68413259, unresolved 0

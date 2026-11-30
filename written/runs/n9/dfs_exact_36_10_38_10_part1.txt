@@ -1,0 +1,65 @@
+n 9, g1 >= 9/100, beta <= 19/200, Lambda in [18/5, 19/5], mode exact, base rows 2832, structures per point 56
+task 0 (side 0, r 0, m 2): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 2 (side 0, r 0, m 4): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 3 (side 0, r 0, m 5): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 4 (side 0, r 0, m 6): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 6 (side 0, r 0, m 8): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 5 (side 0, r 0, m 7): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 1 (side 0, r 0, m 3): {'lp': 2, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 12 (side 0, r 1, m 7): {'lp': 1, 'pruned': 1, 'kept_uncertified': 0, 'leaves_open': 0}
+task 7 (side 0, r 1, m 2): {'lp': 8, 'pruned': 5, 'kept_uncertified': 0, 'leaves_open': 0}
+task 14 (side 0, r 2, m 3): {'lp': 1832, 'pruned': 1710, 'kept_uncertified': 0, 'leaves_open': 0}
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 439, in run_task
+    point(0, base, [])
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 425, in point
+    splits(i, A, W, ta, jws, 0, c2, chosen + [(side, r, m)])
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 437, in splits
+    splits(i, A, W, ta, jws, pos + 1, c3, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 429, in splits
+    point(i + 1, cons, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 425, in point
+    splits(i, A, W, ta, jws, 0, c2, chosen + [(side, r, m)])
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 437, in splits
+    splits(i, A, W, ta, jws, pos + 1, c3, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 437, in splits
+    splits(i, A, W, ta, jws, pos + 1, c3, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 429, in splits
+    point(i + 1, cons, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 425, in point
+    splits(i, A, W, ta, jws, 0, c2, chosen + [(side, r, m)])
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 437, in splits
+    splits(i, A, W, ta, jws, pos + 1, c3, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 429, in splits
+    point(i + 1, cons, chosen)
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 414, in point
+    if impossible(c1):
+       ^^^^^^^^^^^^^^
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 382, in impossible
+    val, y = float_dual(cons)
+             ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 322, in float_dual
+    A, c, s = to_arrays(cons)
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 295, in to_arrays
+    A = np.zeros((m, NV))
+        ^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 1.88 MiB for an array with shape (2999, 82) and data type float64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 461, in <module>
+    main()
+  File "C:\Users\user\freeze-n9\chord_exact.py", line 451, in main
+    for res in pool.imap_unordered(run_task, tasks):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\pool.py", line 873, in next
+    raise value
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 1.88 MiB for an array with shape (2999, 82) and data type float64

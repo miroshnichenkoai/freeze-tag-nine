@@ -1,0 +1,9 @@
+work/
+.lake/
+__pycache__/
+*.aux
+*.log
+*.out
+!evidence/*.log
+written/beta_certify
+written/true_margin

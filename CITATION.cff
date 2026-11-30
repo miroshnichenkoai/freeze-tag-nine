@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this result, please cite this repository and the original paper of Bonichon, Casteigts, Gavoille and Hanusse."
+type: software
+title: "The boundary form of the freeze-tag conjecture for at most nine points, checked in Lean"
+authors:
+  - family-names: Miroshnichenko
+    given-names: Artem
+  - name: "Claude Opus 5.5"
+repository-code: "https://github.com/miroshnichenkoai/freeze-tag-nine"
+license: Apache-2.0
+date-released: "2026-11-30"
+keywords:
+  - freeze-tag problem
+  - wake-up ratio
+  - normed planes
+  - Minkowski geometry
+  - computer-assisted proof
+  - Lean 4
+abstract: >-
+  In every normed plane, one awake robot at the centre of the unit disk can wake any set of at most nine
+  sleeping robots on the unit circle by time 1 + Lambda, where Lambda is half the perimeter of the largest
+  inscribed parallelogram. This is the boundary form of Conjecture 6 of Bonichon, Casteigts, Gavoille and
+  Hanusse for at most nine points. The proof is checked by the Lean 4 kernel with Mathlib and has no
+  hypotheses beyond the definitions.
+references:
+  - type: conference-paper
+    title: "Freeze-Tag in L1 Has Wake-Up Time Five with Linear Complexity"
+    authors:
+      - family-names: Bonichon
+        given-names: Nicolas
+      - family-names: Casteigts
+        given-names: Arnaud
+      - family-names: Gavoille
+        given-names: Cyril
+      - family-names: Hanusse
+        given-names: Nicolas
+    year: 2024
+    doi: "10.4230/LIPIcs.DISC.2024.9"
+    url: "https://arxiv.org/abs/2402.03258"

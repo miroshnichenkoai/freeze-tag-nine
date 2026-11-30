@@ -1,0 +1,6 @@
+# g1_certify 0.001 0
+margin 0: boxes: verified 5648098, infeasible 1061282, split 6709379, unresolved 0
+real 15.27
+user 14.69
+sys 0.05
+exit 0

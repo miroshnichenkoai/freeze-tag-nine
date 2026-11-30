@@ -1,0 +1,216 @@
+Statement audit and verification record
+freeze-tag-nine, 30 November 2026
+
+Result: the boundary form of Conjecture 6 of Bonichon, Casteigts, Gavoille and Hanusse for at most nine points.
+Lean theorem: FreezeTag.boundary_form_le_nine (lean/FreezeTag/MainFull.lean).
+Source: arXiv:2402.03258v1 (DISC 2024, LIPIcs 319, 9:1-9:16, doi 10.4230/LIPIcs.DISC.2024.9), Section 1:
+wake-up trees and makespan p. 2; gamma_n, gamma and Lambda p. 4; Theorem 3 p. 4; Conjecture 6 p. 5.
+
+Driver (proof search, formalization, paper): Claude Opus 5.5 (Anthropic).
+Blind back-translation: GPT-6.2 Astra (OpenAI), codex-cli 0.171.0-alpha.13.2, read-only sandbox.
+Input: Defs.lean with all comments and docstrings removed, and the statement below. No source and no paper;
+the identifiers (the namespace FreezeTag, the theorem name boundary_form_le_nine) are the only hint of the problem.
+Referee: GPT-6.2 Astra, a separate run. Input: the text of arXiv:2402.03258v1, Defs.lean with docstrings,
+the statement below and the blind back-translation.
+The referee cites lines of bcgh.txt, a text extraction (pdftotext -layout) of the arXiv PDF of 2402.03258v1;
+that file is not redistributed here.
+Second reader of the earlier statement boundary_form_le_nine_formal (the same conclusion with Golab, Gao and
+Lau and Fact 1 as hypotheses): Claude Fable 5.2, verdict faithful.
+
+================================================================================================
+1. Source, verbatim
+
+Conjecture 6 (p. 5): "For any norm η, γ(η) = 1 + Λ(η)."
+Claimed partial result: for every norm eta on R^2 and every set P of at most nine points with eta(p) = 1, one
+awake robot at the origin wakes all robots of P by a wake-up tree of makespan at most 1 + Lambda(eta).
+Not claimed: Conjecture 6, sets with interior points, ten or more points, the lower bound (BCGH Theorem 3).
+
+================================================================================================
+2. Lean statement (definitions in lean/FreezeTag/Defs.lean)
+
+import FreezeTag.Defs
+
+open Real Set
+
+namespace FreezeTag
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+theorem boundary_form_le_nine (hdim : Module.finrank ℝ V = 2) (P : Finset V) (hP : ∀ p ∈ P, ‖p‖ = 1)
+    (hcard : P.card ≤ 9) :
+    ∃ T : WTree V, (∀ p, p ∈ T.points ↔ p ∈ P) ∧ T.points.Nodup ∧ T.span 0 ≤ 1 + bigLambda V
+
+end FreezeTag
+
+================================================================================================
+3. Blind back-translation (GPT-6.2 Astra)
+
+### 1. Setup
+
+\(V\) is a type equipped with a normed additive commutative group structure, a normed real vector space structure, and a finite-dimensionality instance over \(\mathbb R\). The hypotheses, in order, are that \(\dim_{\mathbb R}V=2\); that \(P\) is a finite set of elements of \(V\); that \(\|p\|=1\) for every \(p\in P\); and that \(|P|\le 9\).
+
+### 2. Definitions
+
+- **`bigLambda V`** is the real supremum of \(\|u+v\|+\|u-v\|\) over all \(u,v\in V\) with \(\|u\|\le 1\) and \(\|v\|\le 1\). The vectors range over the whole closed unit ball, independently of \(P\).
+- **`WTree V`** is a finite ordered binary tree. It is either empty (`nil`) or a node with a label \(p\in V\) and two subtrees \(L,R\), either of which may be empty.
+- **`WTree.points`** lists the labels in preorder. The empty tree gives the empty list; a node gives \(p\), followed by all of `L.points`, followed by all of `R.points`.
+- **`WTree.span`** from a starting point \(x\) is \(0\) for the empty tree. At a node it is
+  \[
+  \|p-x\|+\max\{\operatorname{span}(p,L),\operatorname{span}(p,R)\}.
+  \]
+  Thus the process pays the cost of reaching \(p\) first, then counts the two continuations from \(p\) in parallel: only the larger remaining cost contributes. For a nonempty tree this is the longest path length from \(x\) through the root to a leaf. The definition assigns costs; it does not specify physical agents, their identities, or an order of visits between branches.
+
+### 3. Final proposition
+
+For every \(V\) with the stated instances, assuming \(\dim_{\mathbb R}V=2\), for every finite set \(P\subseteq V\), if every \(p\in P\) has norm \(1\) and \(|P|\le 9\), there exists a tree \(T\) such that all three conditions hold:
+
+1. For every \(p\in V\), \(p\) occurs in `T.points` if and only if \(p\in P\).
+2. `T.points` has no duplicate entries.
+3. \(\operatorname{span}(0,T)\le 1+\operatorname{bigLambda}(V)\).
+
+### 4. Lean conventions that matter
+
+- For real numbers, `sSup` is \(0\) on an empty set or a set unbounded above. Neither case applies here: \(u=v=0\) gives value \(0\), and the triangle inequality bounds each of \(\|u+v\|\) and \(\|u-v\|\) by \(2\). Thus `bigLambda V` is an ordinary finite supremum, at most \(4\).
+- List membership records occurrence, not multiplicity or position. An arbitrary `WTree` can repeat labels; the membership equivalence and `Nodup` together require the witness to contain each member of \(P\) exactly once and nothing else. \(P\) prescribes no order. Swapping the two children of a node can change the list order but not the span.
+- If \(P\) is empty, the witness must be `nil`, with span \(0\). Otherwise the root is a member of \(P\), so the initial cost from \(0\) to the root is exactly \(1\). The starting \(0\) is not an extra tree label.
+
+================================================================================================
+4. Referee (GPT-6.2 Astra)
+
+## Source definitions
+
+**Wake-up tree and makespan.** BCGH, §1, [p. 2, lines 73-78](bcgh.txt:73):
+
+> As observed by [ABF+ 02], the FTP can be rephrased as finding a rooted spanning tree on a set of points with minimum weighted-depth, where the root node (corresponding to the awake robot) has one child and all the others nodes (corresponding to the n sleeping robots) have at most two children (see Figure 1). Each edge has a length, a non-negative real, representing the distance in the metric space between its endpoints. Such a tree is called a wake-up tree, and its weighted-depth is called makespan.
+
+**\(\gamma_n\) and the wake-up ratio \(\gamma\).** §1, [p. 4, lines 181-188](bcgh.txt:181):
+
+> To make the statement of Theorem 2 precise, let us define γn (η) as the worst-case optimal makespan of a wake-up tree for any set of n sleeping robots in the unit η-disk and rooted at the origin. In other words, γn (η) is the best possible upper bound of the makespan to wake-up n sleeping robots from an awake robot placed at the origin, in the unit η-disk. Finally, let us introduce the wake-up ratio w.r.t. the η-norm defined by
+>
+> ```text
+>          γ(η) = max γn (η) .
+>                     n∈N
+> ```
+
+**\(\Lambda\).** §1, [p. 4, lines 206-212](bcgh.txt:206):
+
+> Given a norm η, let us define Λ(η) as half the perimeter of the largest inscribed parallelogram in the unit η-disk (in ℓ1 -norm, this perimeter is the disk itself). This is a classical parameter for normed spaces. It can be formally defined by (see [Sch76, Gao01]),
+>
+> ```text
+>          Λ(η) =         sup       { η(u + v) + η(u − v) } .
+>                       u,v∈R2
+>                     η(u),η(v)≤1
+> ```
+
+**Conjecture 6.** §1, [p. 5, line 240](bcgh.txt:240):
+
+> ▶ Conjecture 6. For any norm η, γ(η) = 1 + Λ(η).
+
+## Statement audit
+
+- **Planes and quantifiers.** [Statement.lean](Statement.lean:7) quantifies over the real normed space first, then over each eligible `P`, then asserts existence of `T`. Thus the tree may depend on both the norm and the configuration. Every \((\mathbb R^2,\eta)\) qualifies. Conversely, choosing a linear isomorphism \(A:\mathbb R^2\to V\) and setting \(\eta(x)=\|Ax\|\) makes \(A\) an isometry. So the spaces are exactly the normed planes up to linear isometry, not just Euclidean planes. `‖p‖ = 1` restricts sleeping positions to the boundary; `P.card ≤ 9` counts sleepers, not the initially awake robot.
+- **Constant.** [`bigLambda`](Defs.lean:26) takes the supremum of exactly BCGH's expression over two independently chosen vectors in the **closed ball**, not in `P`. Lean's real `sSup` convention of returning zero for an empty or unbounded-above set is immaterial: \(u=v=0\) gives a value, and each summand is at most \(2\). Also \(\Lambda\ge2\) by taking \(u\) unit and \(v=0\).
+- **Trees and time.** In a nonempty [`WTree`](Defs.lean:34), the Lean root is the **first sleeper**, not the initially awake robot. Adjoining the origin as its parent gives BCGH's one-child root. Conversely, remove that root from a BCGH tree, order the remaining child slots, and fill unused slots with `nil`. These operations preserve weighted depth. On reaching \(p\) from \(x\), one robot has traveled distance \(\|p-x\|\), taking that much time at unit speed along a straight segment. The arriving and newly awakened robots can then take one subtree each. The `max` in `span` counts these continuations in parallel; a `nil` costs zero. Thus `span 0` is the longest origin-to-leaf length, with no return trip. For distinct sites the witness model is neither more permissive nor more restrictive than BCGH's tree model, apart from irrelevant child ordering.
+- **Coverage.** `points` lists every node label in preorder. The forward membership implication forbids phantom labels; the reverse forbids skipped sleepers. `Nodup` separately forbids using one sleeper twice to obtain extra branching. Swapping children may change preorder but not span. The origin is not a label, since it has norm zero.
+- **Small cases.** For \(P=\varnothing\), only `nil` qualifies and its span is \(0\), consistent with BCGH's \(\gamma_0=0\). A singleton has span exactly \(1\). For \(P=\{p,q\}\) with \(p\ne q\), either order gives exactly \(1+\|p-q\|\le3\le1+\Lambda\). In particular, Lean cannot dispatch two robots from the origin in parallel.
+- **Multiplicity.** BCGH explicitly allows [co-located robots](bcgh.txt:230); a `Finset` records only their distinct sites. Nothing is lost **for this upper bound**: apply the theorem to the support, then replace each multiply occupied node by a chain of its robot copies, attaching its former children to the last copy. The inserted edges have length zero and preserve both the degree bound and the makespan. This does not assert that deleting copies preserves the *optimal* makespan.
+
+**Blind translation.** The [back-translation](blind_translation.md:14) has no substantive mismatch. Its observation that `span` does not specify robot identities or an order between branches is accurate: neither is needed to realize the two parallel continuations. The apparent difference in what is called the root is exactly the external-origin convention above.
+
+VERDICT: PASS
+
+For each eligible \(P\), the Lean witness gives a BCGH wake-up tree of the same makespan, so \(\operatorname{OPT}(P)\le 1+\Lambda(\eta)\). Conversely, for a fixed finite set there are only finitely many labeled wake-up trees, so an optimal tree exists and can be encoded as such a witness. The existential statement therefore expresses the claimed optimal-makespan upper bound exactly.
+
+Caveats:
+
+- This is only the upper bound for at most nine boundary sites. It gives no reduction from the disk to its boundary, no result for arbitrary cardinalities, and no proof of Conjecture 6 or of the lower bound from [Theorem 3](bcgh.txt:220).
+- The verdict concerns statement fidelity, not the omitted proof or its dependencies.
+
+================================================================================================
+5. Gates
+
+Lean v4.37.0-rc1, Mathlib v4.37.0-rc1 at commit 31ce06eaadf4a200c0e1407c5f10953cf606b8f8.
+Import closure of FreezeTag.MainFull: 765 modules (770 files in lean/FreezeTag; 5 dump programs outside).
+
+Gate 1, build; gate 3, axioms; gate 4 for the six new modules (evidence/gates_mainfull_2026-11-30.txt):
+Excerpt of gates_mainfull_2026-11-30.log (the full log, 66 MB, repeats the notes of all base modules). Lines kept: section headers, the Built lines of the six new modules, the build summary, diagnostics of the new files, #print axioms, leanchecker, hashes.
+== 2026-11-30T09:31:58+01:00 lake build FreezeTag.MainFull (the six new modules rebuilt from scratch)
+⚠ [19809/19820] Built FreezeTag.GaoLau (2.3s)
+⚠ [19811/19820] Built FreezeTag.Fact1Seq (2.3s)
+⚠ [19813/19820] Built FreezeTag.Golab (2.9s)
+⚠ [19815/19820] Built FreezeTag.MainFact1 (1.9s)
+⚠ [19817/19820] Built FreezeTag.Fact1Proof (2.9s)
+⚠ [19819/19820] Built FreezeTag.MainFull (1.9s)
+warning: FreezeTag/MainFull.lean:7:100: This line exceeds the 100 character limit, please shorten it!
+warning: FreezeTag/MainFull.lean:8:100: This line exceeds the 100 character limit, please shorten it!
+warning: FreezeTag/MainFull.lean:10:100: This line exceeds the 100 character limit, please shorten it!
+Build completed successfully (19820 jobs).
+build wall 10.01 s, max rss 4667764 KB, exit 0
+== 2026-11-30T09:32:08+01:00 #print axioms
+'FreezeTag.boundary_form_le_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.boundary_form_le_nine_formal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.fact1_of_finrank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.perimeter_ge_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.perimeter_le_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FreezeTag.jamesConst_ge_sqrt_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+== 2026-11-30T09:32:11+01:00 leanchecker on the six new modules
+ok FreezeTag.GaoLau exit 0 in 4.7 s
+ok FreezeTag.Golab exit 0 in 4.7 s
+ok FreezeTag.Fact1Seq exit 0 in 4.6 s
+ok FreezeTag.Fact1Proof exit 0 in 4.7 s
+ok FreezeTag.MainFact1 exit 0 in 4.6 s
+ok FreezeTag.MainFull exit 0 in 4.7 s
+== 2026-11-30T09:34:00+01:00 MainFull.lean docstring rewrapped to 100 columns; rebuild and recheck MainFull
+⚠ [19819/19820] Built FreezeTag.MainFull (1.0s)
+Build completed successfully (19820 jobs).
+build wall 4.90 s, max rss 4660976 KB, exit 0
+diagnostics in new files: 0
+'FreezeTag.boundary_form_le_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+ok FreezeTag.MainFull exit 0 in 4.7 s
+0b723aa01ea0eb9c3a2c53820b15385e3a5b4a6be56e63421416a1be2cf4f5f8  FreezeTag/MainFull.lean
+
+Gate 4 for the 759 modules of the closure of FreezeTag.Main (evidence/leanchecker_main_2026-11-30.log):
+done in 3395 s: 760 ok, 4 failed
+(the four failures are dump programs outside the closure, which have no oleans; every one of the 759 closure
+modules reports ok)
+
+Gate 2, keyword scan (evidence/forbidden_scan.txt): no sorry, admit, axiom, native_decide, implemented_by,
+extern, opaque, unsafe, instance, notation or macro in the 770 files; derived DecidableEq and Repr instances
+are listed there.
+
+Gate 5, statement: section 4 above, VERDICT: PASS.
+
+Gate 6, lake comparator with lean/comparator.json (evidence/comparator_report_2026-11-30.json, run notes in
+evidence/comparator_run_2026-11-30.txt), in a copy of lean/ whose 777 source files have the same SHA-256 as
+those here:
+"judgement": "accepted", "sandboxed": true; compare_statements, check_axioms, kernel "Lean default" and
+kernel "nanoda": success.
+comparator wall 11640.52 s, max rss 810676 KB, exit 0
+
+================================================================================================
+6. Independent checker (verify.py, exact rational arithmetic, not part of the proof)
+
+$ python3 -I verify.py 2026 20 300
+tight example (hexagonal norm, the six vertices, 6 points): OPT = 4 = 1 + Lambda
+tight example (l1 norm, the four vertices, 4 points): OPT = 5 = 1 + Lambda
+n = 1: 6020 sets checked, min slack 3.298077, at slack 0: 0 norms
+n = 2: 6020 sets checked, min slack 1.047619, at slack 0: 0 norms
+n = 3: 6017 sets checked, min slack 1.193548, at slack 0: 0 norms
+n = 4: 6014 sets checked, min slack 0.000000, at slack 0: 1 norms
+n = 5: 6017 sets checked, min slack 0.504190, at slack 0: 0 norms
+n = 6: 6014 sets checked, min slack 0.294875, at slack 0: 0 norms
+n = 7: 6011 sets checked, min slack 0.898148, at slack 0: 0 norms
+n = 8: 6007 sets checked, min slack 0.666667, at slack 0: 0 norms
+n = 9: 6011 sets checked, min slack 0.855258, at slack 0: 0 norms
+PASS: OPT <= 1 + Lambda on 54131 point sets, 6 <= perimeter <= 8 on 180 norms (seed 2026)
+
+================================================================================================
+7. SHA-256
+
+044a6f484fc6da30530b69974fd4d99689f120ff735d748a6a98748a0c535c6f  lean/FreezeTag/Defs.lean
+0b723aa01ea0eb9c3a2c53820b15385e3a5b4a6be56e63421416a1be2cf4f5f8  lean/FreezeTag/MainFull.lean
+6a76f9213c8f804952ec11943b337f4197cf225f813fe1a6a88bd5332e8ed6cd  lean/Challenge.lean
+d6e21d7362d52264286d45aba1b99618aab8e48d083f13bedf8c4d1c0af9fdda  lean/Solution.lean
+01aa2b6b37115731ac051d8fb0df1d4fdf4c165105cb56f254c717a1f3daf497  lean/comparator.json
+210fe07a9c47ff39a1bb1d094f91f8391bd2350374e8607fceeddb7e4c14db95  verify.py
+ca4ac499e473d944331a08ae9bf09ff32f3f890b60cf6d24677babeaf487b78d  statement of section 2 (as given to the auditors)

@@ -1,0 +1,4 @@
+n 9, g1 >= 9/100, beta <= 177/250, Lambda in [143/50, 72/25], mode exact, base rows 2832, structures per point 56
+task 54 (side 1, r 5, m 3): {'lp': 19518, 'pruned': 18430, 'kept_uncertified': 0, 'leaves_open': 0}
+task 55 (side 1, r 6, m 2): {'lp': 25729, 'pruned': 24492, 'kept_uncertified': 0, 'leaves_open': 0}
+done: {'tasks': 2, 'lp': 45247, 'kept_uncertified': 0, 'leaves_open': 0, 'closed_level2': 0} (of 2 tasks)

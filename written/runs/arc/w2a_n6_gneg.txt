@@ -1,0 +1,7 @@
+# python3 -I checks/arc_exact.py w2a 6 -1 4 4 rotation
+rule w2a, n 6, g1 >= -1, beta <= 4, Lambda <= 4, symmetry rotation, 44 bad-side systems per point
+counterexample, checked in rationals, smallest strict slack 29/338: gaps ['536/169', '309/338', '29/338', '478/169', '29/338', '309/338'], beta 198/169
+real 7.07
+user 7.53
+sys 2.97
+exit 1

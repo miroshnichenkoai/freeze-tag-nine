@@ -1,0 +1,21 @@
+== 2026-11-30T09:49:06+0100 keyword scan of lean/FreezeTag (770 files)
+pattern: (sorry|admit|axiom|native_decide|implemented_by|extern|opaque|unsafe|instance|notation|macro)
+rg exit 1 (1 = no match)
+== deriving clauses (generated instances, used by decide and checked by the kernel)
+FreezeTag/PropGCore.lean:73:deriving DecidableEq, Repr
+FreezeTag/PropGCore.lean:105:deriving DecidableEq, Repr
+FreezeTag/PropGCore.lean:123:deriving DecidableEq, Repr
+FreezeTag/PropGCore.lean:135:deriving DecidableEq, Repr
+FreezeTag/LinCore.lean:14:deriving DecidableEq, Repr
+FreezeTag/LinCore.lean:50:deriving DecidableEq, Repr
+FreezeTag/LinCoreH.lean:15:deriving DecidableEq, Repr
+FreezeTag/LinSparse.lean:17:deriving DecidableEq, Repr
+FreezeTag/ChordGen.lean:23:deriving Repr
+FreezeTag/ArcGen.lean:23:deriving Repr
+== sha256 of the six new files
+a3a1c9cd0af17f3bd76e2fc3275ff76c39912aefb9880e8688466b35ee8d4ec3  FreezeTag/GaoLau.lean
+030ad5f7b527ab2e646a5aefedc3e473434f6cf862aa684fab01d7984f4722df  FreezeTag/Golab.lean
+5559a07aa72918a72881cd8407c1333f76db2c497e4bc3ad3dbc4186ba67341e  FreezeTag/Fact1Seq.lean
+2bd89afee52c34b80536a9ea4b1406855e20509b308c7224b2f3be2505521bc6  FreezeTag/Fact1Proof.lean
+7d43a8c98dd5717dc767b50a879a4b4be8b2c08cd02730d5584257ef22ef2ca5  FreezeTag/MainFact1.lean
+0b723aa01ea0eb9c3a2c53820b15385e3a5b4a6be56e63421416a1be2cf4f5f8  FreezeTag/MainFull.lean
